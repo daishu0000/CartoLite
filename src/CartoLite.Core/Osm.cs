@@ -15,6 +15,10 @@ public record Feature(long Id, string Kind, int Layer, Pt[] Points, IReadOnlyDic
     public Pt? Anchor { get; init; }
     public bool FromRelation { get; init; }
     public CrossingTrack CrossingTrack { get; init; }
+    public bool IsTunnel => HasTunnelTags(Tags);
+    internal static bool HasTunnelTags(IReadOnlyDictionary<string,string> tags) =>
+        tags.GetValueOrDefault("tunnel") is "yes" or "building_passage" or "avalanche_protector" ||
+        tags.GetValueOrDefault("covered") == "yes";
     public string? Name => Tags.GetValueOrDefault("name:zh") is string zh && !string.IsNullOrWhiteSpace(zh)
         ? zh : Tags.GetValueOrDefault("name");
 }
@@ -150,11 +154,13 @@ public static partial class Osm
             string? area = Area(t);
             if (area == null && HasPoi(t) && Tag("area") != "no" && way.Nodes.Length >= 4 && way.Nodes[0] == way.Nodes[^1])
                 area = "poi";
+            bool tunnel = Feature.HasTunnelTags(t);
             var line = Tag("natural") == "tree_row" ? "tree_row" : Tag("highway") is string road && Tag("area") != "yes" ? road.Replace("_link","") :
-                Tag("waterway") is "stream" or "river" or "canal" or "ditch" ? "stream" : null;
+                Tag("waterway") is "stream" or "river" or "canal" or "ditch" ? "stream" :
+                tunnel && Tag("railway") == "subway" ? "subway_tunnel" : null;
             if (line == "path" && Tag("bicycle") == "designated") line = "cycleway";
             int layer = int.TryParse(Tag("layer"), out var l) ? l :
-                Tag("bridge") is not (null or "no") ? 1 : Tag("tunnel") is not (null or "no") ? -1 : 0;
+                Tag("bridge") is not (null or "no") ? 1 : tunnel ? -1 : 0;
             var points = new List<Pt>();
             bool broken = false;
             void FinishLine()

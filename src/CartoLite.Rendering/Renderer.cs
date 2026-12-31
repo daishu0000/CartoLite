@@ -76,7 +76,7 @@ public sealed partial class Renderer
             // project.mml landcover draws larger areas first across categories.
             .OrderBy(a => a.Feature.WorldArea > 0 && Group(a.Feature) is Layers.Land or Layers.Green ? -1 : a.Brush.Order)
             .ThenByDescending(a => a.Feature.WorldArea).ThenBy(a => a.Brush.Order).ThenBy(a => a.Feature.Id);
-        var roads = new List<(int Layer, SKPath Path, RoadStroke Style)>();
+        var roads = new List<(int Layer, bool IsTunnel, SKPath Path, RoadStroke Style)>();
         void Stroke(SKPath path, SKColor color, double width)
         {
             paint.Style = SKPaintStyle.Stroke;
@@ -94,7 +94,7 @@ public sealed partial class Renderer
                     continue;
                 }
                 var path = new SKPath();
-                if (b.Width > 0 && f.Kind != "stream") roads.Add((f.Layer,path,LineStyle(f,b,v.Zoom,scale)));
+                if (b.Width > 0 && f.Kind != "stream") roads.Add((f.Layer,f.IsTunnel,path,LineStyle(f,b,v.Zoom,scale)));
                 void AddRing(Pt[] points)
                 {
                     var first = v.Screen(points[0]);
@@ -125,14 +125,14 @@ public sealed partial class Renderer
                     }
                 }
             }
-            foreach (var group in roads.GroupBy(a => a.Layer).OrderBy(g => g.Key))
+            foreach (var group in roads.GroupBy(a => (Surface: !a.IsTunnel,a.Layer)).OrderBy(g => g.Key))
             {
-                using var tunnelDashes = group.Any(road => road.Style.Casing == RoadCasing.Tunnel)
+                using var tunnelDashes = group.Any(road => road.Style.Casing is RoadCasing.PathTunnel or RoadCasing.RoadTunnel)
                     ? SKPathEffect.CreateDash([4,2],0) : null;
-                foreach (var (_,path,b) in group)
+                foreach (var (_,_,path,b) in group)
                 {
-                    if (b.Casing == RoadCasing.None) continue;
-                    bool tunnel = b.Casing == RoadCasing.Tunnel;
+                    if (b.Casing is not (RoadCasing.Bridge or RoadCasing.PathTunnel)) continue;
+                    bool tunnel = b.Casing == RoadCasing.PathTunnel;
                     paint.StrokeCap = SKStrokeCap.Butt;
                     paint.StrokeJoin = tunnel ? SKStrokeJoin.Miter : SKStrokeJoin.Round;
                     paint.PathEffect = tunnel ? tunnelDashes : null;
@@ -140,14 +140,19 @@ public sealed partial class Renderer
                     paint.PathEffect = null;
                 }
                 paint.StrokeJoin = SKStrokeJoin.Round;
-                foreach (var (_,path,b) in group)
+                foreach (var (_,_,path,b) in group)
                 {
                     if (b.Edge is not SKColor edge) continue;
-                    paint.StrokeCap = b.Casing == RoadCasing.Bridge ? SKStrokeCap.Butt : SKStrokeCap.Round;
+                    bool tunnel = b.Casing == RoadCasing.RoadTunnel;
+                    paint.StrokeCap = tunnel || b.Casing == RoadCasing.Bridge ? SKStrokeCap.Butt : SKStrokeCap.Round;
+                    paint.StrokeJoin = tunnel ? SKStrokeJoin.Miter : SKStrokeJoin.Round;
+                    paint.PathEffect = tunnel ? tunnelDashes : null;
                     Stroke(path,edge,b.Width + 2*b.Border);
                 }
                 paint.StrokeCap = SKStrokeCap.Round;
-                foreach (var (_,path,b) in group)
+                paint.StrokeJoin = SKStrokeJoin.Round;
+                paint.PathEffect = null;
+                foreach (var (_,_,path,b) in group)
                 {
                     if (b.Width <= 0) continue;
                     using var effect = b.Pattern == null ? null : SKPathEffect.CreateDash(b.Pattern,0);

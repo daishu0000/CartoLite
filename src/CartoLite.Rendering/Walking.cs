@@ -5,7 +5,7 @@ namespace CartoLite.Rendering;
 
 public sealed partial class Renderer
 {
-    enum RoadCasing { None, Bridge, Tunnel }
+    enum RoadCasing { None, Bridge, PathTunnel, RoadTunnel }
 
     readonly record struct RoadStroke(SKColor Fill, double Width, SKColor? Edge, double Border,
         float[]? Pattern = null, SKStrokeCap Cap = SKStrokeCap.Round,
@@ -14,6 +14,58 @@ public sealed partial class Renderer
     // Carto roads.mss: pedestrian is a street, footway/path are dashed, and
     // steps need butt caps so adjacent treads remain visibly separated.
     static RoadStroke LineStyle(Feature f, Brush b, double zoom, double scale)
+    {
+        if (f.Kind == "subway_tunnel")
+        {
+            bool service = f.Tags.GetValueOrDefault("service") is "spur" or "siding" or "yard";
+            double width = service ? zoom switch { <17 => .75, <18 => 1, <19 => 1.5, _ => 2 } : 2;
+            return service && zoom < 14 ? default : new(b.Fill,width,null,0,[5,3],SKStrokeCap.Butt);
+        }
+
+        var stroke = GroundLineStyle(f,b,zoom,scale);
+        if (!f.IsTunnel || stroke.Width == 0) return stroke;
+        if (f.Kind is "cycleway" or "footway" or "path" or "steps" or "bridleway" or "track")
+        {
+            bool minorPath = f.Kind is "bridleway" or "track";
+            if (minorPath && (zoom < 13 || (zoom < 15 && f.Tags.GetValueOrDefault("access") is ("no" or "private"))))
+                return default;
+            return stroke with { Edge = b.Edge, Border = 1, Casing = RoadCasing.PathTunnel };
+        }
+        if (zoom < 12 && f.Kind is ("motorway" or "trunk" or "primary" or "secondary" or "tertiary"))
+        {
+            int lowZoom = f.Kind switch { "motorway" or "trunk" => 6, "primary" => 8, "secondary" => 9, _ => 10 };
+            return zoom < lowZoom ? default : stroke with { Edge = null };
+        }
+        int minimumZoom = f.Kind switch
+        {
+            "motorway" or "trunk" or "primary" or "secondary" or "tertiary" => 12,
+            "residential" or "unclassified" or "living_street" => 13,
+            "service" when f.Tags.GetValueOrDefault("service") is "parking_aisle" or "driveway" or "drive-through" => 16,
+            _ => 14
+        };
+        return zoom < minimumZoom ? default : stroke with
+        {
+            Fill = TunnelFill(f.Kind,b.Fill), Cap = SKStrokeCap.Butt, Casing = RoadCasing.RoadTunnel
+        };
+    }
+
+    static SKColor TunnelFill(string kind, SKColor fill)
+    {
+        int shift = kind switch
+        {
+            "motorway" or "trunk" or "primary" => 10,
+            "secondary" or "tertiary" => 5,
+            "residential" or "unclassified" => -5,
+            "living_street" => 3,
+            _ => 0
+        };
+        if (shift == 0) return fill;
+        if (kind == "living_street") fill = new(237,237,237);
+        fill.ToHsl(out var hue,out var saturation,out var lightness);
+        return SKColor.FromHsl(hue,saturation,Math.Clamp(lightness+shift,0,100),fill.Alpha);
+    }
+
+    static RoadStroke GroundLineStyle(Feature f, Brush b, double zoom, double scale)
     {
         if (f.Kind == "pedestrian")
         {
@@ -55,13 +107,9 @@ public sealed partial class Renderer
         if (cycleway)
         {
             var bridge = f.Tags.GetValueOrDefault("bridge");
-            var tunnel = f.Tags.GetValueOrDefault("tunnel");
             if (zoom >= 14 && bridge is ("yes" or "boardwalk" or "cantilever" or "covered" or
                 "low_water_crossing" or "movable" or "trestle" or "viaduct"))
                 casing = RoadCasing.Bridge;
-            else if (tunnel is "yes" or "building_passage" or "avalanche_protector" ||
-                f.Tags.GetValueOrDefault("covered") == "yes")
-                casing = RoadCasing.Tunnel;
         }
         return new(color,width,casing == RoadCasing.None ? edge : b.Edge,1,pattern,Casing: casing);
     }

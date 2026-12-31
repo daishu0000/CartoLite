@@ -52,17 +52,18 @@ public sealed partial class Renderer
     {
         var groups = features.Where(f => !string.IsNullOrWhiteSpace(f.Name) && f.Anchor == null && f.Tags.ContainsKey("highway") &&
                 f.WorldArea == 0 && RoadSize(f.Kind,view.Zoom) > 0)
-            .GroupBy(f => (Name:f.Name!.Trim(),f.Kind,f.Layer))
+            .GroupBy(f => (Name:f.Name!.Trim(),f.Kind,f.Layer,f.IsTunnel))
             .OrderByDescending(g => brushes.GetValueOrDefault(g.Key.Kind,brushes["road"]).Order)
             .ThenByDescending(g => g.Key.Layer);
         foreach (var group in groups)
         {
-            var (name,kind,_) = group.Key;
+            var (name,kind,_,tunnel) = group.Key;
             var glyphs = layout.Measure(name,RoadSize(kind,view.Zoom));
             if (glyphs.Count == 0) continue;
             bool pathLabel = kind is "track" or "footway" or "cycleway" or "path" or "steps" or "bridleway";
             int offset = !pathLabel ? 0 : view.Zoom >= 17 ? 9 : view.Zoom >= 16 ? 7 : 5;
-            var halo = pathLabel ? new SKColor(255,255,255,153) : brushes.GetValueOrDefault(kind,brushes["road"]).Fill;
+            var surface = brushes.GetValueOrDefault(kind,brushes["road"]).Fill;
+            var halo = pathLabel ? new SKColor(255,255,255,153) : tunnel ? TunnelFill(kind,surface) : surface;
             float width = glyphs.Sum(g => g.Width);
             int spacing = view.Zoom >= 17 && kind is "residential" or "unclassified" or "road" ? 400 : 300;
             // Parallel carriageways and fragments at layer changes need a shared exclusion distance.
@@ -111,7 +112,7 @@ public sealed partial class Renderer
     {
         foreach (var group in features.Where(f => f.WorldArea == 0 && f.Points.Length > 1 &&
                      f.Tags.ContainsKey("highway") && f.Tags.GetValueOrDefault("oneway") is "yes" or "1" or "true" or "-1")
-                     .GroupBy(f => (f.Name,f.Kind,f.Layer,Direction:f.Tags["oneway"]))
+                     .GroupBy(f => (f.Name,f.Kind,f.Layer,f.IsTunnel,Direction:f.Tags["oneway"]))
                      .OrderByDescending(g => g.Key.Layer))
         foreach (var line in DirectedChains(group))
         {
@@ -133,6 +134,7 @@ public sealed partial class Renderer
                     if (group.Key.Direction == "-1") angle += MathF.PI;
                     var point = path.At(d);
                     var fill = brushes.GetValueOrDefault(group.Key.Kind,brushes["road"]).Fill;
+                    if (group.Key.IsTunnel) fill = TunnelFill(group.Key.Kind,fill);
                     if (layout.ShowsRoad(point.X,point.Y,fill) && layout.Direction(point,angle,color)) break;
                 }
             }

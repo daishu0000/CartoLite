@@ -5,18 +5,19 @@ using Xunit;
 
 public class WalkingTests
 {
-    static bool[] Scan(string kind, string surface, int zoom = 17, string extraTags = "", int row = 50)
+    static bool[] Scan(string kind, string surface, int zoom = 17, string extraTags = "", int row = 50,
+        string key = "highway", int greenThreshold = 200)
     {
         var xml = $"""
             <osm version="0.6">
               <node id="1" lon="-.004" lat="0"/><node id="2" lon=".004" lat="0"/>
-              <way id="1"><nd ref="1"/><nd ref="2"/><tag k="highway" v="{kind}"/>
+              <way id="1"><nd ref="1"/><nd ref="2"/><tag k="{key}" v="{kind}"/>
                 <tag k="surface" v="{surface}"/>{extraTags}</way>
             </osm>
             """;
         var map = Osm.Read(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
         using var image = new Renderer().Render(map,new(Pt.Project(0,0),zoom,256,101));
-        return Enumerable.Range(0,256).Select(x => image.GetPixel(x,row).Green < 200).ToArray();
+        return Enumerable.Range(0,256).Select(x => image.GetPixel(x,row).Green < greenThreshold).ToArray();
     }
 
     [Theory]
@@ -77,5 +78,28 @@ public class WalkingTests
         Assert.Contains(true,tunnel);
         Assert.Contains(false,tunnel);
         Assert.Equal(tunnel[..^6],tunnel[6..]);
+    }
+
+    [Theory]
+    [InlineData("trunk", "tunnel", "yes", 42)]
+    [InlineData("residential", "covered", "yes", 46)]
+    [InlineData("footway", "tunnel", "building_passage", 48)]
+    [InlineData("steps", "tunnel", "yes", 47)]
+    public void RoadTunnelCasingRepeatsEverySixPixels(string kind, string key, string value, int row)
+    {
+        var tags = $"""<tag k="{key}" v="{value}"/>""";
+        var pixels = Scan(kind,"asphalt",extraTags: tags,row: row,greenThreshold: 220);
+        Assert.Contains(true,pixels);
+        Assert.Contains(false,pixels);
+        Assert.Equal(pixels[..^6],pixels[6..]);
+    }
+
+    [Fact]
+    public void SubwayTunnelRepeatsEveryEightPixels()
+    {
+        var pixels = Scan("subway","",extraTags: """<tag k="tunnel" v="yes"/>""",key: "railway");
+        Assert.Contains(true,pixels);
+        Assert.Contains(false,pixels);
+        Assert.Equal(pixels[..^8],pixels[8..]);
     }
 }
