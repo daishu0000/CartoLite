@@ -1,0 +1,49 @@
+CartoLite M2.5.2
+
+OpenStreetMap Carto, Andy Allan and contributors, CC0 1.0.
+Palette adapted from style/road-colors-generated.mss, style/buildings.mss
+and style/style.mss. Text rules adapted from addressing.mss, roads.mss,
+placenames.mss, amenity-points.mss and fonts.mss. Original bus_stop.svg
+and oneway.svg from OpenStreetMap Carto. The poi/ directory includes icons
+from symbols/amenity, symbols/shop and symbols/tourism. The patterns/
+directory contains symbols/leaftype_*.svg, symbols/scrub.png and selected
+Carto patterns. Land cover and point rules adapted from landcover.mss,
+amenity-points.mss, stations.mss and project.mml. See licenses/Carto.txt.
+
+Noto Sans Regular and Bold: Copyright 2015-2021 Google LLC. All Rights Reserved.
+Noto Sans CJK JP Regular and Bold: © 2014-2021 Adobe (http://www.adobe.com/).
+Unmodified fonts from the reference Carto distribution, SIL Open Font
+License 1.1. See fonts/OFL.txt.
+Map data supplied by the user. OSM samples and reference tiles are excluded.
+© OpenStreetMap contributors https://www.openstreetmap.org/copyright
+
+.NET and Windows Desktop Runtime 10.0.16, Microsoft and contributors.
+SkiaSharp and SkiaSharp.NativeAssets.Win32 3.119.1, Microsoft and contributors.
+See bundled license and third-party notices under licenses/.
+Segoe UI and Microsoft YaHei UI are used from Windows, not redistributed.
+
+NetTopologySuite 2.6.0 (BSD-3-Clause)
+Copyright © 2006 - 2025 NetTopologySuite - Team, Diego Guidi, John Diss (www.newgrove.com), Felix Obermaier (www.ivv-aachen.de), Todd Jackson, Joe Amenta
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice,
+   this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

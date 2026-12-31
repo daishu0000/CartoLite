@@ -1,0 +1,10 @@
+samples/
+reference/
+artifacts/
+bin/
+obj/
+.sdk/
+sdk.zip
+.cache/
+.vs/
+*.user

@@ -1,0 +1,152 @@
+using CartoLite.Core;
+using SkiaSharp;
+using System.Text.Json;
+
+namespace CartoLite.Rendering;
+
+public sealed partial class Renderer
+{
+    record Rule(string Kind, string Fill, string? Edge = null, double Width = 0, int MinZoom = 0);
+    record Style(int Version, string Background, Rule[] Rules);
+    record Brush(int Order, SKColor Fill, SKColor? Edge, double Width, int MinZoom);
+    readonly Dictionary<string, Brush> brushes = new();
+    readonly SKColor background;
+
+    public Renderer()
+    {
+        var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"styles","default.json"));
+        var style = JsonSerializer.Deserialize<Style>(json, JsonSerializerOptions.Web);
+        if (style is not { Version: 1, Rules.Length: > 0 }) throw new InvalidDataException("样式版本或规则无效");
+        background = SKColor.Parse(style.Background);
+        int order = 0;
+        foreach (var r in style.Rules)
+        {
+            if (r.Width < 0 || r.MinZoom is < 0 or > 22) throw new InvalidDataException(r.Kind);
+            var brush = new Brush(order++, SKColor.Parse(r.Fill), r.Edge == null ? null : SKColor.Parse(r.Edge), r.Width, r.MinZoom);
+            foreach (var kind in r.Kind.Split('|')) brushes.Add(kind, brush);
+        }
+        if (!brushes.ContainsKey("road")) throw new InvalidDataException("缺少默认道路样式");
+    }
+
+    public SKBitmap Render(Map map, View view, double dpi = 1, Layers layers = Layers.All)
+    {
+        Icons = [];
+        Labels = [];
+        MissingGlyphs = 0;
+        var bitmap = new SKBitmap((int)Math.Round(view.Width * dpi), (int)Math.Round(view.Height * dpi),
+            SKColorType.Bgra8888, SKAlphaType.Premul);
+        try
+        {
+            using var canvas = new SKCanvas(bitmap);
+            canvas.Scale((float)dpi);
+            canvas.Clear(background);
+            Draw(canvas, view, map, layers);
+            using var face = SKTypeface.FromFamilyName("Segoe UI");
+            using var font = new SKFont(face, 11);
+            using var paint = new SKPaint { IsAntialias = true, Color = new SKColor(255,255,255,220) };
+            const string owner = "© OpenStreetMap contributors";
+            const string url = "openstreetmap.org/copyright";
+            const string credit = owner + " · " + url;
+            string[] lines = font.MeasureText(credit) + 14 > view.Width ? [owner,url] : [credit];
+            float x = (float)view.Width - lines.Max(s => font.MeasureText(s)) - 8, y = (float)view.Height;
+            float h = 6 + 14 * lines.Length;
+            if ((layers & (Layers.Labels | Layers.Poi)) != 0)
+                DrawLabels(canvas,bitmap,view,map,layers,new SKRect(x-6,y-h,(float)view.Width,y));
+            canvas.DrawRect(x-6,y-h,(float)view.Width-x+6,h,paint);
+            paint.Color = SKColor.Parse("#354451");
+            foreach (var line in lines)
+            {
+                h -= 14;
+                canvas.DrawText(line,x,y-h,SKTextAlign.Left,font,paint);
+            }
+            return bitmap;
+        }
+        catch { bitmap.Dispose(); throw; }
+    }
+
+    void Draw(SKCanvas canvas, View v, Map map, Layers layers)
+    {
+        using var paint = new SKPaint { IsAntialias = true, StrokeCap = SKStrokeCap.Round, StrokeJoin = SKStrokeJoin.Round };
+        var scale = Math.Clamp(Math.Pow(2, (v.Zoom - 17) * .75), .13, 8);
+        var buffer = brushes.Values.Max(b => b.Width) * scale + 4;
+        var visible = map.Query(v.World(-buffer,-buffer), v.World(v.Width+buffer,v.Height+buffer))
+            .Where(f => f.Kind is not ("point" or "poi") && layers.HasFlag(Group(f)))
+            .Select(f => (Feature:f, Brush:brushes.GetValueOrDefault(f.Kind, brushes["road"])))
+            .Where(a => a.Brush.MinZoom <= v.Zoom)
+            // project.mml landcover draws larger areas first across categories.
+            .OrderBy(a => a.Feature.WorldArea > 0 && Group(a.Feature) is Layers.Land or Layers.Green ? -1 : a.Brush.Order)
+            .ThenByDescending(a => a.Feature.WorldArea).ThenBy(a => a.Brush.Order).ThenBy(a => a.Feature.Id);
+        var roads = new List<(int Layer, SKPath Path, RoadStroke Style)>();
+        void Stroke(SKPath path, SKColor color, double width)
+        {
+            paint.Style = SKPaintStyle.Stroke;
+            paint.Color = color;
+            paint.StrokeWidth = (float)width;
+            canvas.DrawPath(path,paint);
+        }
+        try
+        {
+            foreach (var (f,b) in visible)
+            {
+                if (f.Kind is "tree" or "tree_row")
+                {
+                    Tree(canvas,v,f,b.Fill);
+                    continue;
+                }
+                var path = new SKPath();
+                if (b.Width > 0 && f.Kind != "stream") roads.Add((f.Layer,path,LineStyle(f,b,v.Zoom,scale)));
+                void AddRing(Pt[] points)
+                {
+                    var first = v.Screen(points[0]);
+                    path.MoveTo((float)first.X,(float)first.Y);
+                    foreach (var p in points.AsSpan(1))
+                    {
+                        var s = v.Screen(p);
+                        path.LineTo((float)s.X,(float)s.Y);
+                    }
+                    if (b.Width == 0) path.Close();
+                }
+                AddRing(f.Points);
+                if (b.Width > 0 && f.Kind != "stream") continue;
+                using (path)
+                {
+                    if (b.Width > 0) Stroke(path,b.Fill,b.Width*scale);
+                    else
+                    {
+                        path.FillType = SKPathFillType.EvenOdd;
+                        foreach (var hole in f.Holes) AddRing(hole);
+                        paint.Style = SKPaintStyle.Fill;
+                        paint.Color = b.Fill;
+                        canvas.DrawPath(path,paint);
+                        Pattern(canvas,v,f,path);
+                        if (b.Edge is SKColor edge) Stroke(path,edge,.75);
+                        if (v.Zoom >= 15 && f.Kind is "recreation" or "playground" or "parking")
+                            Stroke(path,SKColor.Parse(f.Kind == "parking" ? "#888888" : "#11711a"),.3);
+                    }
+                }
+            }
+            foreach (var group in roads.GroupBy(a => a.Layer).OrderBy(g => g.Key))
+            {
+                foreach (var (_,path,b) in group)
+                    if (b.Edge is SKColor edge) Stroke(path,edge,b.Width + 2*b.Border);
+                foreach (var (_,path,b) in group)
+                {
+                    if (b.Width <= 0) continue;
+                    using var effect = b.Pattern == null ? null : SKPathEffect.CreateDash(b.Pattern,0);
+                    paint.PathEffect = effect;
+                    paint.StrokeCap = b.Cap;
+                    Stroke(path,b.Fill,b.Width);
+                    paint.PathEffect = null;
+                    paint.StrokeCap = SKStrokeCap.Round;
+                }
+            }
+        }
+        finally { foreach (var road in roads) road.Path.Dispose(); }
+    }
+
+    public static void Export(SKBitmap bitmap, Stream stream)
+    {
+        using var data = bitmap.Encode(SKEncodedImageFormat.Png,100);
+        data.SaveTo(stream);
+    }
+}

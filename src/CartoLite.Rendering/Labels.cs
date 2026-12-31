@@ -1,0 +1,92 @@
+using CartoLite.Core;
+using SkiaSharp;
+
+namespace CartoLite.Rendering;
+
+[Flags]
+public enum Layers
+{
+    None = 0, Land = 1, Green = 2, Water = 4, Buildings = 8, Roads = 16, Labels = 32, Poi = 64,
+    All = Land | Green | Water | Buildings | Roads | Labels | Poi
+}
+
+public sealed partial class Renderer
+{
+    static Layers Group(Feature f) => f.Kind switch
+    {
+        "water" or "stream" => Layers.Water,
+        "building" => Layers.Buildings,
+        "green" or "pitch" or "running" or "grass" or "garden" or "recreation" or "playground" or
+        "forest" or "scrub" or "heath" or "orchard" or "vineyard" or "plant_nursery" or "farmland" or
+        "allotments" or "tree" or "tree_row" => Layers.Green,
+        "campus" or "housing" or "parking" or "commercial" or "retail" or "construction" => Layers.Land,
+        "point" or "poi" => Layers.Labels,
+        _ => Layers.Roads
+    };
+
+    public record Label(string Text, SKRect Bounds, float Size, SKColor Color, int Lines, bool AlongRoad);
+    public IReadOnlyList<Label> Labels { get; private set; } = [];
+    public int MissingGlyphs { get; private set; }
+
+    // Carto addressing.mss, amenity-points.mss and placenames.mss.
+    record TypeStyle(int Rank, int Size, int WrapEm, string Ink, int Offset = 0, bool Bold = false);
+    static TypeStyle? PointStyle(Feature f, double z, double area)
+    {
+        string? Tag(string key) => f.Tags.GetValueOrDefault(key);
+        if (Poi(f,area) is PoiRule rule)
+        {
+            if (z < rule.TextZoom) return null;
+            if (rule.Symbol == "station") return new(1,z >= 16 ? 11 : 10,3,rule.TextColor,10,true);
+            int dy = rule.Symbol switch {
+                "bus_stop" => 9, "hospital" or "rental_bicycle" => 10,
+                "pharmacy" or "dentist" or "doctors" => 12, "bar" => 13, _ => 11
+            };
+            return new(3,10,3,rule.TextColor,dy);
+        }
+        if (f.Kind == "building")
+            return z >= 14 && (z >= 17 || area > 3000) && area < 4000000
+                ? new(5,11,2,"#444444") : null;
+        if (f.Kind != "point")
+        {
+            if (z < 10 || (area <= 3000 && z < 17)) return null;
+            int size = area > 48000 ? 15 : area > 12000 ? 12 : 10;
+            return new(2,size,3,f.Kind switch {
+                "water" => "#4d80b3", "green" or "pitch" or "running" => "#236b30", "campus" => "#4b4b00",
+                "forest" => "#46673b", "housing" => "#616161", _ => "#555555"
+            });
+        }
+        if (Tag("place") is string place)
+            return place switch {
+                "city" or "town" => z >= 7 && z < 15 ? new(0,15,6,"#222222",Bold:true) : null,
+                "suburb" => z >= 12 && z < 17 ? new(0,11,5,"#222222") : null,
+                "quarter" => z >= 14 && z < 17 ? new(0,11,5,"#222222") : null,
+                "neighbourhood" => z >= 15 && z < 20 ? (z >= 16 ? new(0,12,5,"#777777") : new(0,10,5,"#222222")) : null,
+                _ => z >= 14 ? new(0,11,5,"#222222") : null
+            };
+        if (Tag("amenity") is "college" or "university" or "school" or "kindergarten")
+            return z >= 15 ? new(2,10,3,"#4b4b00") : null;
+        if (Tag("public_transport") == "stop_position" || Tag("highway") == "traffic_signals") return null;
+        return z >= 17 ? new(6,10,3,"#555555") : null;
+    }
+
+    void DrawLabels(SKCanvas canvas, SKBitmap bitmap, View view, Map map, Layers layers, SKRect credit)
+    {
+        const int buffer = 320;
+        var features = map.Query(view.World(-buffer,-buffer),view.World(view.Width+buffer,view.Height+buffer))
+            .Where(f => (f.Anchor.HasValue || f.Tags.ContainsKey("oneway") || !string.IsNullOrWhiteSpace(f.Name)) &&
+                (f.Kind is "point" or "poi" || layers.HasFlag(Group(f))))
+            .OrderBy(f => f.Id).ThenBy(f => f.Points[0].X).ThenBy(f => f.Points[0].Y).ToArray();
+        using var layout = new Layout(canvas,bitmap,view,credit);
+        if (layers.HasFlag(Layers.Poi)) DrawIcons(layout,features,view);
+        if (!layers.HasFlag(Layers.Labels)) return;
+        DrawRoadNames(layout,features,view);
+        var candidates = features.Where(f => f.Anchor.HasValue && !string.IsNullOrWhiteSpace(f.Name))
+            .Select(f => (Feature:f, Style:PointStyle(f,view.Zoom,f.WorldArea*view.Scale*view.Scale)))
+            .Where(a => a.Style != null).OrderBy(a => a.Style!.Rank).ThenByDescending(a => a.Feature.WorldArea);
+        foreach (var (feature,style) in candidates)
+            layout.Place(feature.Name!.Trim(),view.Screen(feature.Anchor!.Value),style!);
+        if (view.Zoom >= 16) DrawArrows(layout,features,view);
+        Labels = layout.Placed;
+        MissingGlyphs = layout.Missing;
+    }
+}

@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CartoLite.App/CartoLite.App.csproj" />
+    <Project Path="src/CartoLite.Core/CartoLite.Core.csproj" />
+    <Project Path="src/CartoLite.Rendering/CartoLite.Rendering.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CartoLite.Tests/CartoLite.Tests.csproj" />
+  </Folder>
+</Solution>
