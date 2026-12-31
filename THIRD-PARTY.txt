@@ -4,8 +4,10 @@ OpenStreetMap Carto, Andy Allan and contributors, CC0 1.0.
 Palette adapted from style/road-colors-generated.mss, style/buildings.mss
 and style/style.mss. Text rules adapted from addressing.mss, roads.mss,
 placenames.mss, amenity-points.mss and fonts.mss. Original bus_stop.svg
-and oneway.svg from OpenStreetMap Carto. The poi/ directory includes icons
-from symbols/amenity, symbols/shop and symbols/tourism. The patterns/
+and oneway.svg from OpenStreetMap Carto. The poi/ directory includes original
+SVGs from the Carto symbols tree. The styles/poi.json rules are adapted from
+the corresponding CartoCSS point layers, project.mml and common-values.sql.
+The patterns/
 directory contains symbols/leaftype_*.svg, symbols/scrub.png and selected
 Carto patterns. Land cover and point rules adapted from landcover.mss,
 amenity-points.mss, stations.mss and project.mml. See licenses/Carto.txt.

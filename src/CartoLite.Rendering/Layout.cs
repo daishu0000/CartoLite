@@ -29,31 +29,61 @@ public sealed partial class Renderer
             var svg = System.Xml.Linq.XDocument.Load(Path.Combine(AppContext.BaseDirectory,"symbols",name));
             return SKPath.ParseSvgPathData(svg.Root!.Elements().Single().Attribute("d")!.Value);
         }
-        static readonly SKPath Bus = Symbol("bus_stop.svg");
         static readonly SKPath Arrow = Symbol("oneway.svg");
         readonly List<SKRect> markers = [];
-        static readonly SKPath Square = SKPath.ParseSvgPathData("M0,0 H6 V6 H0 Z");
-        static readonly SKPath Station = SKPath.ParseSvgPathData("M0,0 H9 V9 H0 Z");
-        static readonly SKPath Dot = Circle(2);
-        static readonly SKPath Generic = Circle(3);
-        static SKPath Circle(float radius)
+        public bool IconAt(Pt p, CartoPoi.Marker marker, out SKRect rect)
         {
-            var path = new SKPath();
-            path.AddCircle(radius,radius,radius);
-            return path;
+            var art = Artwork.Load(marker.Symbol);
+            float width = marker.Width > 0 ? marker.Width :
+                marker.Height > 0 ? art.Width * marker.Height / art.Height : art.Width;
+            float height = marker.Height > 0 ? marker.Height : art.Height * width / art.Width;
+            float cx = (float)p.X + marker.OffsetX, cy = (float)p.Y + marker.OffsetY;
+            float left = cx-width/2, top = cy-height/2;
+            rect = new(left-1,top-1,left+width+1,top+height+1);
+            if (!ReserveMarker(rect,marker.AllowOverlap,marker.IgnorePlacement)) return false;
+
+            canvas.Save();
+            canvas.Translate(left,top);
+            canvas.Scale(width/art.Width,height/art.Height);
+            SKColor WithOpacity(SKColor color) => color.WithAlpha((byte)Math.Round(color.Alpha*marker.Opacity));
+            foreach (var part in art.Parts)
+            {
+                if (part.Fill is SKColor fill)
+                {
+                    paint.Style = SKPaintStyle.Fill;
+                    paint.Color = WithOpacity(marker.Color ?? fill);
+                    canvas.DrawPath(part.Path,paint);
+                }
+                if (part.Stroke is SKColor stroke)
+                {
+                    float previousWidth = paint.StrokeWidth;
+                    paint.Style = SKPaintStyle.Stroke;
+                    paint.StrokeWidth = part.StrokeWidth;
+                    paint.Color = WithOpacity(stroke);
+                    canvas.DrawPath(part.Path,paint);
+                    paint.StrokeWidth = previousWidth;
+                }
+            }
+            canvas.Restore();
+            if (marker.LineColor is SKColor outline && marker.LineWidth > 0)
+            {
+                float previousWidth = paint.StrokeWidth;
+                paint.Style = SKPaintStyle.Stroke;
+                paint.StrokeWidth = marker.LineWidth;
+                paint.Color = WithOpacity(outline);
+                canvas.DrawOval(cx,cy,width/2,height/2,paint);
+                paint.StrokeWidth = previousWidth;
+            }
+            return true;
         }
 
-        public bool IconAt(Pt p, string symbol, SKColor color, out SKRect rect)
+        bool ReserveMarker(SKRect rect, bool allowOverlap = false, bool ignorePlacement = false)
         {
-            Artwork art = symbol switch {
-                "dot" => new(Dot,2,2), "other" => new(Generic,3,3),
-                "station" => view.Zoom >= 16 ? new(Station,4.5f,4.5f) : new(Square,3,3),
-                "bus_stop" => view.Zoom < 17 ? new(Square,3,3) : new(Bus,5,5),
-                _ => Artwork.Load(symbol)
-            };
-            bool drawn = Marker(p,art.Path,art.HalfWidth,art.HalfHeight,0,color);
-            rect = drawn ? markers[^1] : default;
-            return drawn;
+            if (!screen.IntersectsWith(rect) || credit.IntersectsWith(rect) ||
+                (!allowOverlap && (markers.Any(m => m.IntersectsWith(rect)) ||
+                    Placed.Any(l => l.Bounds.IntersectsWith(rect))))) return false;
+            if (!ignorePlacement) markers.Add(rect);
+            return true;
         }
 
         // Reject a covered carriageway at a flyover when another road fill is
@@ -70,9 +100,7 @@ public sealed partial class Renderer
             float cx = (float)point.X, cy = (float)point.Y;
             float dx = angle == 0 ? x+1 : 7, dy = angle == 0 ? y+1 : 7;
             var rect = new SKRect(cx-dx,cy-dy,cx+dx,cy+dy);
-            if (!screen.IntersectsWith(rect) || credit.IntersectsWith(rect) ||
-                markers.Any(m => m.IntersectsWith(rect)) || Placed.Any(l => l.Bounds.IntersectsWith(rect))) return false;
-            markers.Add(rect);
+            if (!ReserveMarker(rect)) return false;
             paint.Style = SKPaintStyle.Fill;
             paint.Color = color;
             canvas.Save();

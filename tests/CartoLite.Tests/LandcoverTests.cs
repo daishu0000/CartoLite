@@ -88,8 +88,11 @@ public class LandcoverTests
     public void UnnamedParkingPolygonHasIcon()
     {
         var renderer = new Renderer();
-        using var frame = renderer.Render(Area("amenity","parking"),Camera);
+        var map = Area("amenity","parking");
+        using var frame = renderer.Render(map,Camera with { Zoom = 15 });
         Assert.Equal("parking",Assert.Single(renderer.Icons).Symbol);
+        using var oversized = renderer.Render(map,Camera);
+        Assert.Empty(renderer.Icons);
     }
 
     [Fact]

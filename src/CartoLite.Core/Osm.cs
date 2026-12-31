@@ -6,12 +6,15 @@ using NetTopologySuite.Index.Strtree;
 
 namespace CartoLite.Core;
 
+public enum CrossingTrack { Unknown, Minor, Main }
+
 public record Feature(long Id, string Kind, int Layer, Pt[] Points, IReadOnlyDictionary<string,string> Tags)
 {
     public double WorldArea { get; init; }
     public Pt[][] Holes { get; init; } = [];
     public Pt? Anchor { get; init; }
     public bool FromRelation { get; init; }
+    public CrossingTrack CrossingTrack { get; init; }
     public string? Name => Tags.GetValueOrDefault("name:zh") is string zh && !string.IsNullOrWhiteSpace(zh)
         ? zh : Tags.GetValueOrDefault("name");
 }
@@ -127,11 +130,23 @@ public static partial class Osm
         var consumed = BuildRelations(ways, relations, nodes, features, issues, token);
         int missing = 0, skipped = 0;
         var examples = new List<long>();
+        var crossingTracks = new Dictionary<long,CrossingTrack>();
         foreach (var way in ways)
         {
             token.ThrowIfCancellationRequested();
             var t = way.Tags;
             string? Tag(string k) => t.GetValueOrDefault(k);
+            if (Tag("railway") is "rail" or "light_rail" or "narrow_gauge" or "subway" or "tram" or
+                "disused" or "miniature" or "monorail" or "funicular")
+            {
+                var track = Tag("railway") is "disused" or "tram" or "miniature" ||
+                    Tag("service") is "spur" or "siding" or "yard" ? CrossingTrack.Minor : CrossingTrack.Main;
+                foreach (var node in way.Nodes)
+                    if (places.TryGetValue(node,out var place) &&
+                        place.Tags.GetValueOrDefault("railway") is ("crossing" or "level_crossing") &&
+                        track > crossingTracks.GetValueOrDefault(node))
+                        crossingTracks[node] = track;
+            }
             string? area = Area(t);
             if (area == null && HasPoi(t) && Tag("area") != "no" && way.Nodes.Length >= 4 && way.Nodes[0] == way.Nodes[^1])
                 area = "poi";
@@ -144,7 +159,17 @@ public static partial class Osm
             bool broken = false;
             void FinishLine()
             {
-                if (line != null && points.Count >= 2) features.Add(new(way.Id, line, layer, points.ToArray(), t));
+                if (points.Count < 2) return;
+                if (line != null) features.Add(new(way.Id, line, layer, points.ToArray(), t));
+                if (area == null && (Tag("ford") is "yes" or "stepping_stones" ||
+                    Tag("leisure") == "slipway" || Tag("man_made") == "ceremonial_gate"))
+                {
+                    var geometry = new LineString(points.Select(point => new Coordinate(point.X,point.Y)).ToArray());
+                    var center = new NetTopologySuite.LinearReferencing.LengthIndexedLine(geometry)
+                        .ExtractPoint(geometry.Length/2);
+                    var anchor = new Pt(center.X,center.Y);
+                    features.Add(new(way.Id,"poi_line",layer,[anchor],t) { Anchor = anchor });
+                }
             }
             foreach (var nid in way.Nodes)
             {
@@ -172,7 +197,10 @@ public static partial class Osm
         foreach (var (id,place) in places)
         {
             var kind = place.Tags.GetValueOrDefault("natural") == "tree" ? "tree" : "point";
-            var point = new Feature(id,kind,0,[place.Position],place.Tags) { Anchor = place.Position };
+            var point = new Feature(id,kind,0,[place.Position],place.Tags)
+            {
+                Anchor = place.Position, CrossingTrack = crossingTracks.GetValueOrDefault(id)
+            };
             if (kind == "tree" || HasPoi(place.Tags) || !string.IsNullOrWhiteSpace(point.Name)) features.Add(point);
         }
         if (features.Count == 0) throw new InvalidDataException($"没有可绘制的要素。缺失引用 {missing}，残缺面 {skipped}。");

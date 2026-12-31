@@ -11,6 +11,6 @@
     <Content Include="../../assets/patterns/*" Link="patterns/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../assets/poi/*" Link="poi/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../assets/fonts/*" Link="fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="../../assets/styles/default.json" Link="styles/default.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../assets/styles/*.json" Link="styles/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

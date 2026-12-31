@@ -34,8 +34,19 @@ public static partial class Osm
 
     static bool HasPoi(IReadOnlyDictionary<string,string> tags) =>
         tags.ContainsKey("shop") || tags.ContainsKey("amenity") || tags.ContainsKey("tourism")
-        || tags.GetValueOrDefault("railway") is "station" or "subway_entrance" or "halt"
-        || tags.GetValueOrDefault("highway") == "bus_stop";
+        || tags.GetValueOrDefault("railway") is "station" or "subway_entrance" or "halt" or
+            "tram_stop" or "crossing" or "level_crossing"
+        || tags.GetValueOrDefault("highway") is "bus_stop" or "elevator" or "services" or "rest_area"
+        || tags.GetValueOrDefault("aerialway") == "station"
+        || tags.GetValueOrDefault("natural") is "peak" or "volcano" or "saddle" or "cave_entrance" or "spring"
+        || tags.GetValueOrDefault("waterway") is "waterfall" or "weir" or "dam" or "lock_gate"
+        || tags.GetValueOrDefault("power") is "tower" or "pole" or "generator"
+        || tags.GetValueOrDefault("landuse") == "quarry"
+        || tags.ContainsKey("aeroway") || tags.ContainsKey("advertising") || tags.ContainsKey("barrier")
+        || tags.ContainsKey("emergency") || tags.ContainsKey("entrance") || tags.ContainsKey("ford")
+        || tags.ContainsKey("golf") || tags.ContainsKey("historic") || tags.ContainsKey("leisure")
+        || tags.ContainsKey("man_made") || tags.ContainsKey("military") || tags.ContainsKey("mountain_pass")
+        || tags.ContainsKey("office");
 
     static Polygon PolygonOf(IEnumerable<Pt> points) =>
         new(new LinearRing(points.Select(p => new Coordinate(p.X,p.Y)).ToArray()));

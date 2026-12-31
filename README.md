@@ -18,6 +18,12 @@ Windows x64 OSM 0.6 XML 地图浏览器，支持离线打开文件和按需联�
 
 本机运行 52 项自动化测试，包含边界解析、错误响应、取消和重开。实际通过窗口下载上述选区并自动打开，显示 32 个要素和 7 条标注。发布目录为 artifacts/M2.6/win-x64。
 
+## 点符号
+
+当前点符号使用 259 个原版 Carto SVG。缩放阈值、低缩放圆点或方块及分类图标来自本地 Carto 参考样式。图标和标注仍由 CartoLite 的排版器避让。
+
+如需从本地参考样式重新导入点符号，在仓库根目录运行 `node scripts/import-carto-poi.mjs`。日常构建直接使用仓库内的 `assets/styles/poi.json` 和 `assets/poi/`。
+
 ## M2.5.2 绿地和兴趣点
 
 参照 landcover.mss、amenity-points.mss、stations.mss 和 project.mml，按面积从大到小画用地。森林 #add19e、草地 #cdebb0、公园 #c8facc、灌木 #c8d7ab。z13 起按世界像素坐标平铺纹理，林地按 leaf_type 区分阔叶、针叶、混合、无叶及未知。z16 起显示单株树和树列，z18 增加树干。花园、果园、葡萄园和苗圃等使用各自图案。

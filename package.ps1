@@ -11,7 +11,7 @@ foreach ($package in 'microsoft.netcore.app.runtime.win-x64/10.0.16','microsoft.
     $folder = New-Item -ItemType Directory -Force "$licenses/$package"
     Get-ChildItem "$packages/$package/*" -Include 'LICENSE*','*NOTICES*' | Copy-Item -Destination $folder
 }
-foreach ($file in 'CartoLite.exe','coreclr.dll','libSkiaSharp.dll','styles/default.json',
+foreach ($file in 'CartoLite.exe','coreclr.dll','libSkiaSharp.dll','styles/default.json','styles/poi.json',
     'fonts/NotoSans-Regular.ttf','fonts/NotoSans-Bold.ttf','fonts/NotoSansCJKjp-Regular.otf',
     'fonts/NotoSansCJKjp-Bold.otf','fonts/OFL.txt','symbols/oneway.svg','symbols/bus_stop.svg') {
     if (!(Test-Path "$out/$file")) { throw "Missing $file" }

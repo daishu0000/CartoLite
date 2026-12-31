@@ -20,7 +20,7 @@ public sealed partial class Renderer
         "forest" or "scrub" or "heath" or "orchard" or "vineyard" or "plant_nursery" or "farmland" or
         "allotments" or "tree" or "tree_row" => Layers.Green,
         "campus" or "housing" or "parking" or "commercial" or "retail" or "construction" => Layers.Land,
-        "point" or "poi" => Layers.Labels,
+        "point" or "poi" or "poi_line" => Layers.Labels,
         _ => Layers.Roads
     };
 
@@ -33,15 +33,15 @@ public sealed partial class Renderer
     static TypeStyle? PointStyle(Feature f, double z, double area)
     {
         string? Tag(string key) => f.Tags.GetValueOrDefault(key);
-        if (Poi(f,area) is PoiRule rule)
+        if (PoiText(f) is PoiLabel rule)
         {
-            if (z < rule.TextZoom) return null;
-            if (rule.Symbol == "station") return new(1,z >= 16 ? 11 : 10,3,rule.TextColor,10,true);
-            int dy = rule.Symbol switch {
-                "bus_stop" => 9, "hospital" or "rental_bicycle" => 10,
+            if (z < rule.Zoom) return null;
+            if (rule.Style == "station") return new(1,z >= 16 ? 11 : 10,3,rule.Color,10,true);
+            int dy = rule.Style switch {
+                "bus_stop" => 9, "hospital" or "bicycle_rental" => 10,
                 "pharmacy" or "dentist" or "doctors" => 12, "bar" => 13, _ => 11
             };
-            return new(3,10,3,rule.TextColor,dy);
+            return new(3,10,3,rule.Color,dy);
         }
         if (f.Kind == "building")
             return z >= 14 && (z >= 17 || area > 3000) && area < 4000000
@@ -74,13 +74,13 @@ public sealed partial class Renderer
         const int buffer = 320;
         var features = map.Query(view.World(-buffer,-buffer),view.World(view.Width+buffer,view.Height+buffer))
             .Where(f => (f.Anchor.HasValue || f.Tags.ContainsKey("oneway") || !string.IsNullOrWhiteSpace(f.Name)) &&
-                (f.Kind is "point" or "poi" || layers.HasFlag(Group(f))))
+                (f.Kind is "point" or "poi" or "poi_line" || layers.HasFlag(Group(f))))
             .OrderBy(f => f.Id).ThenBy(f => f.Points[0].X).ThenBy(f => f.Points[0].Y).ToArray();
         using var layout = new Layout(canvas,bitmap,view,credit);
         if (layers.HasFlag(Layers.Poi)) DrawIcons(layout,features,view);
         if (!layers.HasFlag(Layers.Labels)) return;
         DrawRoadNames(layout,features,view);
-        var candidates = features.Where(f => f.Anchor.HasValue && !string.IsNullOrWhiteSpace(f.Name))
+        var candidates = features.Where(f => f.Kind != "poi_line" && f.Anchor.HasValue && !string.IsNullOrWhiteSpace(f.Name))
             .Select(f => (Feature:f, Style:PointStyle(f,view.Zoom,f.WorldArea*view.Scale*view.Scale)))
             .Where(a => a.Style != null).OrderBy(a => a.Style!.Rank).ThenByDescending(a => a.Feature.WorldArea);
         foreach (var (feature,style) in candidates)

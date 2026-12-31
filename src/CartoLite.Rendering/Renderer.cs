@@ -70,7 +70,7 @@ public sealed partial class Renderer
         var scale = Math.Clamp(Math.Pow(2, (v.Zoom - 17) * .75), .13, 8);
         var buffer = brushes.Values.Max(b => b.Width) * scale + 4;
         var visible = map.Query(v.World(-buffer,-buffer), v.World(v.Width+buffer,v.Height+buffer))
-            .Where(f => f.Kind is not ("point" or "poi") && layers.HasFlag(Group(f)))
+            .Where(f => f.Kind is not ("point" or "poi" or "poi_line") && layers.HasFlag(Group(f)))
             .Select(f => (Feature:f, Brush:brushes.GetValueOrDefault(f.Kind, brushes["road"])))
             .Where(a => a.Brush.MinZoom <= v.Zoom)
             // project.mml landcover draws larger areas first across categories.
