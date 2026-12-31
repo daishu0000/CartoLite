@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
-$out = "artifacts/win-x64"
+$out = "artifacts/M2.6/win-x64"
 dotnet publish src/CartoLite.App -c Release -r win-x64 --self-contained true --no-restore -m:1 -p:UseSharedCompilation=false -o $out
 if ($LASTEXITCODE) { throw 'Publish failed' }
 $licenses = New-Item -ItemType Directory -Force "$out/licenses"
@@ -23,5 +23,5 @@ foreach ($folder in 'poi','patterns') {
         }
     }
 }
-tar.exe -a -cf artifacts/CartoLite-M2.5.2-win-x64.zip -C artifacts win-x64
+tar.exe -a -cf artifacts/CartoLite-M2.6-win-x64.zip -C artifacts/M2.6 win-x64
 if ($LASTEXITCODE) { throw 'Archive failed' }

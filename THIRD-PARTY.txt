@@ -1,4 +1,4 @@
-CartoLite M2.5.2
+CartoLite M2.6
 
 OpenStreetMap Carto, Andy Allan and contributors, CC0 1.0.
 Palette adapted from style/road-colors-generated.mss, style/buildings.mss
@@ -14,7 +14,9 @@ Noto Sans Regular and Bold: Copyright 2015-2021 Google LLC. All Rights Reserved.
 Noto Sans CJK JP Regular and Bold: © 2014-2021 Adobe (http://www.adobe.com/).
 Unmodified fonts from the reference Carto distribution, SIL Open Font
 License 1.1. See fonts/OFL.txt.
-Map data supplied by the user. OSM samples and reference tiles are excluded.
+Map data is opened locally or downloaded on request via https://overpass-api.de/.
+The optional selection map uses https://tile.openstreetmap.org/.
+OSM samples and reference tiles are excluded.
 © OpenStreetMap contributors https://www.openstreetmap.org/copyright
 
 .NET and Windows Desktop Runtime 10.0.16, Microsoft and contributors.

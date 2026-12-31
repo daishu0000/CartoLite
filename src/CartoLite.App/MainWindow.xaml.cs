@@ -33,6 +33,14 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        PreviewKeyDown += (_,e) =>
+        {
+            if (e.Key == Key.Down && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
+            {
+                e.Handled = true;
+                if (!e.IsRepeat) Download(this,e);
+            }
+        };
         Loaded += async (_,_) =>
         {
             if (Environment.GetCommandLineArgs() is [_, string path]) await Import(path);
@@ -67,16 +75,7 @@ public partial class MainWindow : Window
         {
             var result = await Osm.LoadAsync(path, progress, current.Token);
             current.Token.ThrowIfCancellationRequested();
-            var initial = View.Fit(result.Bounds,Surface.ActualWidth,Surface.ActualHeight);
-            Present(result,initial);
-            map = result;
-            view = initial;
-            FileLabel.Text = Path.GetFileName(path);
-            Hint.Visibility = Visibility.Collapsed;
-            FitButton.IsEnabled = SaveButton.IsEnabled = true;
-            Status.Text = $"{map.Count:N0} 个要素   ·   缺失引用 {map.Missing}   ·   跳过残缺面 {map.SkippedAreas}"
-                + $"   ·   跳过关系 {map.InvalidRelations.Count}"
-                + (map.Missing > 0 ? "   ·   节点 " + map.Examples : "");
+            Display(result,path);
         }
         catch (OperationCanceledException) { if (loading == current) Status.Text = "已取消读取"; }
         catch (Exception ex)
@@ -92,6 +91,34 @@ public partial class MainWindow : Window
                 loading = null; Cancel.Visibility = Visibility.Collapsed;
             }
         }
+    }
+
+    void Download(object sender,RoutedEventArgs e)
+    {
+        loading?.Cancel();
+        var dialog = new DownloadWindow(map == null ? null : view) { Owner=this };
+        if (dialog.ShowDialog() != true || dialog.Result is not { } result) return;
+        try
+        {
+            Display(result.Data,result.File);
+            Status.ToolTip = result.File + Environment.NewLine + Status.Text;
+        }
+        catch (Exception ex) { Status.Text = "下载成功，显示失败 · " + ex.Message; }
+    }
+
+    void Display(Map result,string path)
+    {
+        var initial = View.Fit(result.Bounds,Surface.ActualWidth,Surface.ActualHeight);
+        Present(result,initial);
+        map = result;
+        view = initial;
+        FileLabel.Text = Path.GetFileName(path);
+        FileLabel.ToolTip = path;
+        Hint.Visibility = Visibility.Collapsed;
+        FitButton.IsEnabled = SaveButton.IsEnabled = true;
+        Status.Text = $"{map.Count:N0} 个要素   ·   缺失引用 {map.Missing}   ·   跳过残缺面 {map.SkippedAreas}"
+            + $"   ·   跳过关系 {map.InvalidRelations.Count}"
+            + (map.Missing > 0 ? "   ·   节点 " + map.Examples : "");
     }
 
     void Present(Map data, View camera)
