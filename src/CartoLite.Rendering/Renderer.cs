@@ -127,8 +127,26 @@ public sealed partial class Renderer
             }
             foreach (var group in roads.GroupBy(a => a.Layer).OrderBy(g => g.Key))
             {
+                using var tunnelDashes = group.Any(road => road.Style.Casing == RoadCasing.Tunnel)
+                    ? SKPathEffect.CreateDash([4,2],0) : null;
                 foreach (var (_,path,b) in group)
-                    if (b.Edge is SKColor edge) Stroke(path,edge,b.Width + 2*b.Border);
+                {
+                    if (b.Casing == RoadCasing.None) continue;
+                    bool tunnel = b.Casing == RoadCasing.Tunnel;
+                    paint.StrokeCap = SKStrokeCap.Butt;
+                    paint.StrokeJoin = tunnel ? SKStrokeJoin.Miter : SKStrokeJoin.Round;
+                    paint.PathEffect = tunnel ? tunnelDashes : null;
+                    Stroke(path,tunnel ? SKColors.Gray : SKColors.Black,b.Width + 2*b.Border + (tunnel ? 2 : 1));
+                    paint.PathEffect = null;
+                }
+                paint.StrokeJoin = SKStrokeJoin.Round;
+                foreach (var (_,path,b) in group)
+                {
+                    if (b.Edge is not SKColor edge) continue;
+                    paint.StrokeCap = b.Casing == RoadCasing.Bridge ? SKStrokeCap.Butt : SKStrokeCap.Round;
+                    Stroke(path,edge,b.Width + 2*b.Border);
+                }
+                paint.StrokeCap = SKStrokeCap.Round;
                 foreach (var (_,path,b) in group)
                 {
                     if (b.Width <= 0) continue;

@@ -5,18 +5,18 @@ using Xunit;
 
 public class WalkingTests
 {
-    static bool[] Scan(string kind, string surface, int zoom = 17)
+    static bool[] Scan(string kind, string surface, int zoom = 17, string extraTags = "", int row = 50)
     {
         var xml = $"""
             <osm version="0.6">
               <node id="1" lon="-.004" lat="0"/><node id="2" lon=".004" lat="0"/>
               <way id="1"><nd ref="1"/><nd ref="2"/><tag k="highway" v="{kind}"/>
-                <tag k="surface" v="{surface}"/></way>
+                <tag k="surface" v="{surface}"/>{extraTags}</way>
             </osm>
             """;
         var map = Osm.Read(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
         using var image = new Renderer().Render(map,new(Pt.Project(0,0),zoom,256,101));
-        return Enumerable.Range(0,256).Select(x => image.GetPixel(x,50).Green < 200).ToArray();
+        return Enumerable.Range(0,256).Select(x => image.GetPixel(x,row).Green < 200).ToArray();
     }
 
     [Theory]
@@ -24,6 +24,9 @@ public class WalkingTests
     [InlineData("footway","asphalt",6)]
     [InlineData("path","gravel",5)]
     [InlineData("steps","",3)]
+    [InlineData("cycleway","",10)]
+    [InlineData("cycleway","asphalt",6)]
+    [InlineData("cycleway","gravel",5)]
     public void DashPeriod(string kind,string surface,int period)
     {
         var pixels = Scan(kind,surface);
@@ -34,4 +37,45 @@ public class WalkingTests
 
     [Fact]
     public void HiddenBeforeZoom14() => Assert.DoesNotContain(true,Scan("footway","",13));
+
+    [Fact]
+    public void CyclewayVisibilityUsesBicycleAccess()
+    {
+        const string denied = """<tag k="bicycle" v="no"/>""";
+        Assert.DoesNotContain(true,Scan("cycleway","",12));
+        Assert.Contains(true,Scan("cycleway","",13));
+        Assert.DoesNotContain(true,Scan("cycleway","",14,denied));
+        Assert.Contains(true,Scan("cycleway","",15,denied));
+    }
+
+    [Fact]
+    public void DesignatedBicyclePathUsesCyclewayStyle() =>
+        Assert.Equal(Scan("cycleway","asphalt"),
+            Scan("path","asphalt",extraTags: """<tag k="bicycle" v="designated"/>"""));
+
+    [Theory]
+    [InlineData("bridge", "boardwalk", 13, false)]
+    [InlineData("bridge", "boardwalk", 14, true)]
+    [InlineData("tunnel", "yes", 13, true)]
+    [InlineData("covered", "yes", 13, true)]
+    [InlineData("tunnel", "culvert", 13, false)]
+    public void CyclewayStructureCasingStartsAtCartoZoom(string key, string value, int zoom, bool visible)
+    {
+        var tags = $"""<tag k="{key}" v="{value}"/>""";
+        const string denied = """<tag k="bicycle" v="no"/>""";
+        Assert.Equal(visible,Scan("cycleway","asphalt",zoom,tags,row: 48).Any(pixel => pixel));
+        Assert.DoesNotContain(true,Scan("cycleway","asphalt",14,tags + denied,row: 48));
+        if (visible) Assert.Contains(true,Scan("cycleway","asphalt",15,tags + denied,row: 48));
+    }
+
+    [Fact]
+    public void CyclewayBridgeCasingIsSolidAndTunnelCasingRepeatsEverySixPixels()
+    {
+        var bridge = Scan("cycleway","asphalt",extraTags: """<tag k="bridge" v="yes"/>""",row: 48);
+        Assert.DoesNotContain(false,bridge);
+        var tunnel = Scan("cycleway","asphalt",extraTags: """<tag k="tunnel" v="yes"/>""",row: 48);
+        Assert.Contains(true,tunnel);
+        Assert.Contains(false,tunnel);
+        Assert.Equal(tunnel[..^6],tunnel[6..]);
+    }
 }

@@ -28,7 +28,7 @@
     { "kind":"road", "fill":"#ffffff", "edge":"#bababa", "width":4 },
     { "kind":"bridleway|track", "fill":"#fa8975", "edge":"#ffffff", "width":1.5 },
     { "kind":"footway|path|steps", "fill":"#fa8072", "edge":"#ffffff", "width":1.3, "minZoom":14 },
-    { "kind":"cycleway", "fill":"#6376cd", "edge":"#ffffff", "width":2 },
+    { "kind":"cycleway", "fill":"#0000ff", "edge":"#ffffff", "width":0.9, "minZoom":13 },
     { "kind":"service", "fill":"#ffffff", "edge":"#cccccc", "width":4 },
     { "kind":"pedestrian", "fill":"#dddde8", "edge":"#999999", "width":10.4, "minZoom":14 },
     { "kind":"residential|unclassified|living_street", "fill":"#ffffff", "edge":"#bbbbbb", "width":7 },

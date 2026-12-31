@@ -137,6 +137,7 @@ public static partial class Osm
                 area = "poi";
             var line = Tag("natural") == "tree_row" ? "tree_row" : Tag("highway") is string road && Tag("area") != "yes" ? road.Replace("_link","") :
                 Tag("waterway") is "stream" or "river" or "canal" or "ditch" ? "stream" : null;
+            if (line == "path" && Tag("bicycle") == "designated") line = "cycleway";
             int layer = int.TryParse(Tag("layer"), out var l) ? l :
                 Tag("bridge") is not (null or "no") ? 1 : Tag("tunnel") is not (null or "no") ? -1 : 0;
             var points = new List<Pt>();
