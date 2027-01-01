@@ -19,24 +19,14 @@ public sealed partial class Renderer
         if (!f.IsTunnel || stroke.Width == 0) return stroke;
         if (f.Kind is "cycleway" or "footway" or "path" or "steps" or "bridleway" or "track")
         {
-            bool minorPath = f.Kind is "bridleway" or "track";
-            if (minorPath && (zoom < 13 || (zoom < 15 && f.Tags.GetValueOrDefault("access") is ("no" or "private"))))
-                return default;
-            return stroke with { Edge = b.Edge, Border = 1, Casing = RoadCasing.PathTunnel };
+            return stroke with { Edge = b.Edge, Casing = RoadCasing.PathTunnel };
         }
-        if (zoom < 12 && f.Kind is ("motorway" or "trunk" or "primary" or "secondary" or "tertiary"))
+        if (Streets.ContainsKey(f.Kind))
         {
-            int lowZoom = f.Kind switch { "motorway" or "trunk" => 6, "primary" => 8, "secondary" => 9, _ => 10 };
-            return zoom < lowZoom ? default : stroke with { Edge = null };
+            if (stroke.Edge == null) return stroke;
         }
-        int minimumZoom = f.Kind switch
-        {
-            "motorway" or "trunk" or "primary" or "secondary" or "tertiary" => 12,
-            "residential" or "unclassified" or "living_street" => 13,
-            "service" when f.Tags.GetValueOrDefault("service") is "parking_aisle" or "driveway" or "drive-through" => 16,
-            _ => 14
-        };
-        return zoom < minimumZoom ? default : stroke with
+        else if (zoom < 14) return default;
+        return stroke with
         {
             Fill = TunnelFill(f.Kind,b.Fill), Cap = SKStrokeCap.Butt, Casing = RoadCasing.RoadTunnel
         };
@@ -60,16 +50,16 @@ public sealed partial class Renderer
 
     static RoadStroke GroundLineStyle(Feature f, Brush b, double zoom, double scale)
     {
-        if (f.Kind == "pedestrian")
+        if (Streets.ContainsKey(f.Kind)) return StreetStyle(f,b,(int)zoom);
+        if (f.Kind is "track" or "bridleway")
         {
-            double outer = zoom switch { <15 => 3, <16 => 5, <17 => 6, <18 => 12, <19 => 13, _ => 17 };
-            if (f.IsBridge && !f.IsTunnel)
-            {
-                double bridgeBorder = zoom switch { <15 => .5, <17 => .75, _ => .8 };
-                return new(b.Fill,outer-2*bridgeBorder,SKColors.Black,bridgeBorder,Casing: RoadCasing.StreetBridge);
-            }
-            double border = zoom < 15 ? .55 : zoom < 17 ? .6 : .8;
-            return new(b.Fill,outer-2*border,b.Edge,border);
+            if (zoom < 13 || (zoom < 15 && f.Tags.GetValueOrDefault("access") is ("no" or "private"))) return default;
+            bool track = f.Kind == "track";
+            double w = track ? zoom < 15 ? .5 : 1.5 : zoom < 15 ? .3 : 1.2;
+            double padding = track && zoom >= 15 && f.Tags.GetValueOrDefault("tracktype") is "grade1" or "grade2" ? .625 : 1;
+            bool bridge = f.IsBridge && !f.IsTunnel && zoom >= 14;
+            return new(b.Fill,w,bridge || zoom >= 15 ? b.Edge : null,padding,
+                Casing: bridge ? RoadCasing.Bridge : RoadCasing.None);
         }
         bool cycleway = f.Kind == "cycleway";
         if (!cycleway && f.Kind is not ("footway" or "path" or "steps"))

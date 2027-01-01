@@ -84,7 +84,7 @@ public class MapTests
     public void Export(double dpi)
     {
         var map = Parse(Sample);
-        var v = View.Fit(map.Bounds,600,400).ZoomAt(200,100,.5).Pan(20,-15);
+        var v = new View(Pt.Project(0,.5),12,600,400).ZoomAt(200,100,.5).Pan(20,-15);
         using var frame = new Renderer().Render(map,v,dpi);
         Assert.Equal((int)(600*dpi),frame.Width);
         Assert.Equal((int)(400*dpi),frame.Height);

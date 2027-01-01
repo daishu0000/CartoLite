@@ -117,7 +117,7 @@ public class WalkingTests
 
     [Theory]
     [InlineData("trunk", "tunnel", "yes", 42)]
-    [InlineData("residential", "covered", "yes", 46)]
+    [InlineData("residential", "covered", "yes", 44)]
     [InlineData("footway", "tunnel", "building_passage", 48)]
     [InlineData("steps", "tunnel", "yes", 47)]
     public void RoadTunnelCasingRepeatsEverySixPixels(string kind, string key, string value, int row)
@@ -136,5 +136,31 @@ public class WalkingTests
         Assert.Contains(true,pixels);
         Assert.Contains(false,pixels);
         Assert.Equal(pixels[..^8],pixels[8..]);
+    }
+
+    [Theory]
+    [InlineData("residential",16,"",6)]
+    [InlineData("residential",17,"",12)]
+    [InlineData("unclassified",19,"",17)]
+    [InlineData("primary",17,"",18)]
+    [InlineData("primary_link",17,"",12)]
+    [InlineData("motorway",22,"",33)]
+    [InlineData("service",17,"",7)]
+    [InlineData("service",15,"driveway",0)]
+    [InlineData("service",16,"parking_aisle",2)]
+    [InlineData("service",20,"drive-through",8.5)]
+    public void StreetOuterWidth(string kind,int z,string service,double expected)
+    {
+        var xml = $"""
+            <osm version="0.6">
+              <node id="1" lon="-.004" lat="0"/><node id="2" lon=".004" lat="0"/>
+              <way id="1"><nd ref="1"/><nd ref="2"/><tag k="highway" v="{kind}"/>
+                <tag k="service" v="{service}"/></way>
+            </osm>
+            """;
+        var map = Osm.Read(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
+        using var image = new Renderer().Render(map,new(Pt.Project(0,0),z,64,48),4,Layers.Roads,false);
+        var background = image.GetPixel(128,0);
+        Assert.Equal((int)(4*expected),Enumerable.Range(0,image.Height).Count(y => image.GetPixel(128,y) != background));
     }
 }
