@@ -15,6 +15,8 @@ public record Feature(long Id, string Kind, int Layer, Pt[] Points, IReadOnlyDic
     public Pt? Anchor { get; init; }
     public bool FromRelation { get; init; }
     public CrossingTrack CrossingTrack { get; init; }
+    public bool IsBridge => Tags.GetValueOrDefault("bridge") is "yes" or "boardwalk" or "cantilever" or
+        "covered" or "low_water_crossing" or "movable" or "trestle" or "viaduct";
     public bool IsTunnel => HasTunnelTags(Tags);
     internal static bool HasTunnelTags(IReadOnlyDictionary<string,string> tags) =>
         tags.GetValueOrDefault("tunnel") is "yes" or "building_passage" or "avalanche_protector" ||

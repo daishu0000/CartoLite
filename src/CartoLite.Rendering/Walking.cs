@@ -5,7 +5,7 @@ namespace CartoLite.Rendering;
 
 public sealed partial class Renderer
 {
-    enum RoadCasing { None, Bridge, PathTunnel, RoadTunnel }
+    enum RoadCasing { None, Bridge, StreetBridge, PathTunnel, RoadTunnel }
 
     readonly record struct RoadStroke(SKColor Fill, double Width, SKColor? Edge, double Border,
         float[]? Pattern = null, SKStrokeCap Cap = SKStrokeCap.Round,
@@ -63,6 +63,11 @@ public sealed partial class Renderer
         if (f.Kind == "pedestrian")
         {
             double outer = zoom switch { <15 => 3, <16 => 5, <17 => 6, <18 => 12, <19 => 13, _ => 17 };
+            if (f.IsBridge && !f.IsTunnel)
+            {
+                double bridgeBorder = zoom switch { <15 => .5, <17 => .75, _ => .8 };
+                return new(b.Fill,outer-2*bridgeBorder,SKColors.Black,bridgeBorder,Casing: RoadCasing.StreetBridge);
+            }
             double border = zoom < 15 ? .55 : zoom < 17 ? .6 : .8;
             return new(b.Fill,outer-2*border,b.Edge,border);
         }
@@ -72,15 +77,14 @@ public sealed partial class Renderer
 
         var access = f.Tags.GetValueOrDefault(cycleway ? "bicycle" : "foot");
         if (access is null or "unknown") access = f.Tags.GetValueOrDefault("access");
-        bool restricted = access is "no" or "private";
-        if (cycleway && access is "permit" or "agricultural" or "forestry" or "agricultural;forestry")
-            restricted = true;
+        bool restricted = access is "no" or "private" or "permit" or "agricultural" or "forestry" or "agricultural;forestry";
         if (restricted && zoom < 15) return default;
         var restrictedColor = cycleway ? new SKColor(153,153,255) : new SKColor(187,187,187);
         var color = restricted ? restrictedColor : b.Fill;
-        SKColor? edge = zoom >= 15 ? b.Edge?.WithAlpha(102) : null;
+        var casing = f.IsBridge && !f.IsTunnel && zoom >= 14 ? RoadCasing.Bridge : RoadCasing.None;
+        SKColor? edge = casing == RoadCasing.Bridge ? b.Edge : zoom >= 15 ? b.Edge?.WithAlpha(102) : null;
         if (f.Kind == "steps")
-            return new(color,zoom >= 15 ? 3 : .7,edge,1,[2,1],SKStrokeCap.Butt);
+            return new(color,zoom >= 15 ? 3 : .7,edge,1,[2,1],SKStrokeCap.Butt,casing);
 
         // Surface classes follow carto_highway_int_surface in functions.sql.
         double width = cycleway
@@ -96,14 +100,6 @@ public sealed partial class Renderer
             "ice" or "snow" => [1,4],
             _ => zoom < 16 ? [1,3,2,4] : [1,4,2,3]
         };
-        var casing = RoadCasing.None;
-        if (cycleway)
-        {
-            var bridge = f.Tags.GetValueOrDefault("bridge");
-            if (zoom >= 14 && bridge is ("yes" or "boardwalk" or "cantilever" or "covered" or
-                "low_water_crossing" or "movable" or "trestle" or "viaduct"))
-                casing = RoadCasing.Bridge;
-        }
-        return new(color,width,casing == RoadCasing.None ? edge : b.Edge,1,pattern,Casing: casing);
+        return new(color,width,edge,1,pattern,Casing: casing);
     }
 }

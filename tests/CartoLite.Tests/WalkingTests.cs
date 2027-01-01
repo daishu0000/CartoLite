@@ -1,6 +1,7 @@
 using System.Text;
 using CartoLite.Core;
 using CartoLite.Rendering;
+using SkiaSharp;
 using Xunit;
 
 public class WalkingTests
@@ -78,6 +79,40 @@ public class WalkingTests
         Assert.Contains(true,tunnel);
         Assert.Contains(false,tunnel);
         Assert.Equal(tunnel[..^6],tunnel[6..]);
+    }
+
+    [Theory]
+    [InlineData("footway",48)]
+    [InlineData("path",48)]
+    [InlineData("steps",47)]
+    public void WalkingBridgeDrawsCasingAtCartoZoomAndHonorsAccess(string kind, int detailedRow)
+    {
+        const string bridge = """<tag k="bridge" v="boardwalk"/>""";
+        const string restricted = """<tag k="foot" v="permit"/>""";
+        Assert.DoesNotContain(true,Scan(kind,"asphalt",13,bridge,row: 48));
+        Assert.Contains(true,Scan(kind,"asphalt",14,bridge,row: 48));
+        Assert.DoesNotContain(true,Scan(kind,"asphalt",14,bridge + restricted,row: 48));
+        Assert.Contains(true,Scan(kind,"asphalt",15,bridge + restricted,row: detailedRow));
+    }
+
+    [Fact]
+    public void PedestrianStreetBridgeUsesBlackCasingAndPaintsAboveSurfaceRoad()
+    {
+        var bridge = Scan("pedestrian","asphalt",extraTags: """<tag k="bridge" v="yes"/>""",row: 44,greenThreshold: 150);
+        Assert.DoesNotContain(false,bridge);
+        Assert.DoesNotContain(true,Scan("pedestrian","asphalt",row: 44,greenThreshold: 150));
+        const string xml = """
+            <osm version="0.6">
+              <node id="1" lon="-.004" lat="0"/><node id="2" lon=".004" lat="0"/>
+              <node id="3" lon="0" lat="-.004"/><node id="4" lon="0" lat=".004"/>
+              <way id="10"><nd ref="1"/><nd ref="2"/><tag k="highway" v="pedestrian"/>
+                <tag k="bridge" v="yes"/><tag k="layer" v="0"/></way>
+              <way id="11"><nd ref="3"/><nd ref="4"/><tag k="highway" v="motorway"/></way>
+            </osm>
+            """;
+        var map = Osm.Read(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
+        using var frame = new Renderer().Render(map,new(Pt.Project(0,0),17,256,101));
+        Assert.Equal(SKColor.Parse("#dddde8"),frame.GetPixel(128,50));
     }
 
     [Theory]
