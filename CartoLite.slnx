@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/CartoLite.App/CartoLite.App.csproj" />
+    <Project Path="src/CartoLite.Cli/CartoLite.Cli.csproj" />
     <Project Path="src/CartoLite.Core/CartoLite.Core.csproj" />
     <Project Path="src/CartoLite.Rendering/CartoLite.Rendering.csproj" />
   </Folder>

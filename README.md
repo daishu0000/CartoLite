@@ -18,6 +18,16 @@ Windows x64 OSM 0.6 XML 地图浏览器，支持离线打开文件和按需联�
 
 本机运行 52 项自动化测试，包含边界解析、错误响应、取消和重开。实际通过窗口下载上述选区并自动打开，显示 32 个要素和 7 条标注。发布目录为 artifacts/M2.6/win-x64。
 
+## 命令行导出 PNG
+
+在 Windows x64 发布包的 `win-x64` 目录下运行：
+
+```powershell
+.\cartolite-cli.exe render .\lujiazui.osm --bbox "121.495,31.230,121.516,31.244" --width 1200 --height 900 --output .\lujiazui.png
+```
+
+选区按 WGS84 西、南、东、北输入，输出尺寸单位为像素，最多 6400 万像素。范围与图片比例不同时，用透明边距补齐尺寸。输出目录须已存在，程序会保留已有同名文件。此命令从本地未压缩的 `.osm` 读取数据，可离线运行。使用 `--help` 查看用法。
+
 ## Carto 样式基准
 
 CartoLite 以 OpenStreetMap Carto **v6.1.0**（2026-09-10，提交 `0e52579ce1640ef48303ac54213a5a11edd03413`）为样式参考。后续移植以该标签的 CartoCSS 和图层配置为准。 [v6.1.0 上游源码](https://github.com/openstreetmap-carto/openstreetmap-carto/tree/v6.1.0)
@@ -99,6 +109,7 @@ if (Test-Path .sdk/dotnet.exe) {
 }
 dotnet restore -r win-x64
 dotnet restore src/CartoLite.App -r win-x64 -p:SelfContained=true
+dotnet restore src/CartoLite.Cli -r win-x64 -p:SelfContained=true
 dotnet test -c Release --no-restore -m:1 -p:UseSharedCompilation=false
 ./package.ps1
 ```

@@ -3,6 +3,8 @@ Set-Location $PSScriptRoot
 $out = "artifacts/M2.6/win-x64"
 dotnet publish src/CartoLite.App -c Release -r win-x64 --self-contained true --no-restore -m:1 -p:UseSharedCompilation=false -o $out
 if ($LASTEXITCODE) { throw 'Publish failed' }
+dotnet publish src/CartoLite.Cli -c Release -r win-x64 --self-contained true --no-restore -m:1 -p:UseSharedCompilation=false -o $out
+if ($LASTEXITCODE) { throw 'CLI publish failed' }
 $licenses = New-Item -ItemType Directory -Force "$out/licenses"
 Copy-Item THIRD-PARTY.txt $out
 Copy-Item licenses/Carto.txt "$licenses/Carto.txt"
@@ -12,7 +14,7 @@ foreach ($package in 'microsoft.netcore.app.runtime.win-x64/10.0.16','microsoft.
     $folder = New-Item -ItemType Directory -Force "$licenses/$package"
     Get-ChildItem "$packages/$package/*" -Include 'LICENSE*','*NOTICES*' | Copy-Item -Destination $folder
 }
-foreach ($file in 'CartoLite.exe','coreclr.dll','libSkiaSharp.dll','styles/default.json','styles/poi.json',
+foreach ($file in 'CartoLite.exe','cartolite-cli.exe','cartolite-cli.runtimeconfig.json','coreclr.dll','libSkiaSharp.dll','styles/default.json','styles/poi.json',
     'fonts/NotoSans-Regular.ttf','fonts/NotoSans-Bold.ttf','fonts/NotoSansCJKjp-Regular.otf',
     'fonts/NotoSansCJKjp-Bold.otf','fonts/OFL.txt','symbols/oneway.svg','symbols/bus_stop.svg') {
     if (!(Test-Path "$out/$file")) { throw "Missing $file" }
