@@ -8,3 +8,4 @@ sdk.zip
 .cache/
 .vs/
 *.user
+/.local/

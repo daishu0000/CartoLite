@@ -1,5 +1,5 @@
 <Window x:Class="CartoLite.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CartoLite · M2.7" Width="1160" Height="800"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CartoLite" Width="1160" Height="800"
  MinWidth="640" MinHeight="420" WindowStartupLocation="CenterScreen" FontFamily="Microsoft YaHei UI"
  AllowDrop="True" Drop="OnDrop" Background="#F2EFE9" Foreground="#203644">
  <Window.Resources>

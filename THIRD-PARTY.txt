@@ -1,4 +1,4 @@
-CartoLite M2.6
+CartoLite
 
 OpenStreetMap Carto v6.1.0 (0e52579ce1640ef48303ac54213a5a11edd03413),
 Andy Allan and contributors, CC0 1.0.
