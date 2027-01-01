@@ -28,7 +28,7 @@ public sealed partial class Renderer
         if (!brushes.ContainsKey("road")) throw new InvalidDataException("缺少默认道路样式");
     }
 
-    public SKBitmap Render(Map map, View view, double dpi = 1, Layers layers = Layers.All)
+    public SKBitmap Render(Map map, View view, double dpi = 1, Layers layers = Layers.All, bool attribution = true)
     {
         Icons = [];
         Labels = [];
@@ -41,6 +41,12 @@ public sealed partial class Renderer
             canvas.Scale((float)dpi);
             canvas.Clear(background);
             Draw(canvas, view, map, layers);
+            if (!attribution)
+            {
+                if ((layers & (Layers.Labels | Layers.Poi)) != 0)
+                    DrawLabels(canvas,bitmap,view,map,layers,SKRect.Empty);
+                return bitmap;
+            }
             using var face = SKTypeface.FromFamilyName("Segoe UI");
             using var font = new SKFont(face, 11);
             using var paint = new SKPaint { IsAntialias = true, Color = new SKColor(255,255,255,220) };

@@ -8,16 +8,25 @@ const int maxPixels = 64_000_000;
 const string usage = """
     cartolite-cli render <input.osm> --bbox <west,south,east,north> --width <px> --height <px> --output <file.png>
 
-    Bounds use WGS84 degrees. The full bounds are rendered without stretching.
+    cartolite-cli tiles <input.osm> --min-zoom <0..22> --max-zoom <0..22> --output <directory> [--bbox <west,south,east,north>] [--resume] [--dry-run]
+
+    tiles writes 256px XYZ PNGs. Default bounds come from the map.
+    Use an empty directory or --resume to skip existing tiles. --dry-run only counts.
+    Press Ctrl+C to cancel. Display the attribution from attribution.txt on your map.
+
+    render: Bounds use WGS84 degrees. The full bounds are rendered without stretching.
     If the aspect ratios differ, transparent margins fill the remaining pixels.
     The output directory must exist. Existing output files are kept.
     """;
 
-if (args.Length == 0 || args is ["--help" or "-h"] || args is ["render", "--help" or "-h"])
+if (args.Length == 0 || args is ["--help" or "-h"] || args is ["render" or "tiles", "--help" or "-h"])
 {
     Console.WriteLine(usage);
     return 0;
 }
+
+if (args[0] == "tiles")
+    return await Tiles.Run(args,usage,WritePng);
 
 if (!TryParse(args,out var input,out var output,out var region,out int width,out int height))
 {
