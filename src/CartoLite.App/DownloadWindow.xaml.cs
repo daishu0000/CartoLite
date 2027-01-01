@@ -18,6 +18,7 @@ public partial class DownloadWindow : Window
     static string directory = Path.Combine(Environment.GetFolderPath(
         Environment.SpecialFolder.MyDocuments),"CartoLite");
     static readonly SemaphoreSlim slots = new(2);
+    static readonly Region DefaultRegion = new(121.495,31.230,121.516,31.244);
     readonly Region initial;
     View camera;
     Region selection;
@@ -31,8 +32,8 @@ public partial class DownloadWindow : Window
         InitializeComponent();
         WindowPlacement.FitOnStartup(this);
         initial = current is View v ? Region.Between(v.World(0,0),v.World(v.Width,v.Height))
-            : new Region(114.33368,30.51522,114.35463,30.52878);
-        if (!initial.Valid) initial = new Region(114.33368,30.51522,114.35463,30.52878);
+            : DefaultRegion;
+        if (!initial.Valid) initial = DefaultRegion;
         Loaded += (_,_) => { FolderLabel.Text = directory; SelectRegion(initial); Fit(); };
         Closing += (_,e) =>
         {
