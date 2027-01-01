@@ -94,8 +94,8 @@ public sealed partial class Renderer
             var pixel = bitmap.GetPixel((int)(x*bitmap.Width/view.Width),(int)(y*bitmap.Height/view.Height));
             return Math.Abs(pixel.Red-fill.Red)+Math.Abs(pixel.Green-fill.Green)+Math.Abs(pixel.Blue-fill.Blue) < 45;
         }
-        public bool Direction(Pt point, float angle, SKColor color) => Marker(point,Arrow,6,2.5f,angle,color);
-        bool Marker(Pt point, SKPath path, float x, float y, float angle, SKColor color)
+        public bool Direction(Pt point, float angle, SKColor color, bool trail) => Marker(point,Arrow,6,2.5f,angle,color,trail);
+        bool Marker(Pt point, SKPath path, float x, float y, float angle, SKColor color, bool trail)
         {
             float cx = (float)point.X, cy = (float)point.Y;
             float dx = angle == 0 ? x+1 : 7, dy = angle == 0 ? y+1 : 7;
@@ -107,6 +107,16 @@ public sealed partial class Renderer
             canvas.Translate(cx,cy);
             canvas.RotateRadians(angle);
             canvas.Translate(-x,-y);
+            if (trail)
+            {
+                paint.Style = SKPaintStyle.Stroke;
+                paint.StrokeWidth = 3;
+                paint.Color = new SKColor(255,255,255,153);
+                canvas.DrawPath(path,paint);
+                paint.StrokeWidth = 2;
+                paint.Style = SKPaintStyle.Fill;
+                paint.Color = color;
+            }
             canvas.DrawPath(path,paint);
             canvas.Restore();
             return true;
@@ -182,7 +192,7 @@ public sealed partial class Renderer
             if (glyphs.Count == 0) return;
             var lines = Wrap(glyphs,style.Size*style.WrapEm,style.Offset > 0);
             if (lines.Count == 0) return;
-            float step = style.Size*1.24f;
+            float step = style.Size*1.24f - (style.BusStop ? 1.5f : 0);
             float y = (float)anchor.Y + (style.Offset == 0 ? -(lines.Count-1)*step/2 : style.Offset + style.Size/2f);
             var positions = new List<Positioned>();
             foreach (var line in lines)
@@ -195,17 +205,17 @@ public sealed partial class Renderer
                 }
                 y += step;
             }
-            TryDraw(text,positions,SKColor.Parse(style.Ink),new SKColor(255,255,255,153),lines.Count);
+            TryDraw(text,positions,SKColor.Parse(style.Ink),new SKColor(255,255,255,153),lines.Count,padding: style.BusStop ? 0 : 1.5f);
         }
 
-        public bool TryDraw(string text, List<Positioned> run, SKColor ink, SKColor halo, int lines, float repeat = 0)
+        public bool TryDraw(string text, List<Positioned> run, SKColor ink, SKColor halo, int lines, float repeat = 0, float padding = 1.5f)
         {
             float size = run[0].Glyph.Font.Size;
             var bounds = new SKRect(float.MaxValue,float.MaxValue,float.MinValue,float.MinValue);
             foreach (var p in run)
             {
                 float c = Math.Abs(MathF.Cos(p.Angle)), s = Math.Abs(MathF.Sin(p.Angle));
-                float dx = (c*p.Glyph.Width+s*size)/2+1.5f, dy = (s*p.Glyph.Width+c*size)/2+1.5f;
+                float dx = (c*p.Glyph.Width+s*size)/2+padding, dy = (s*p.Glyph.Width+c*size)/2+padding;
                 bounds.Left = Math.Min(bounds.Left,p.X-dx);
                 bounds.Right = Math.Max(bounds.Right,p.X+dx);
                 bounds.Top = Math.Min(bounds.Top,p.Y-dy);

@@ -81,4 +81,42 @@ public class TypographyTests
         using var frame = renderer.Render(map,Camera);
         Assert.Equal("珞狮路",Assert.Single(renderer.Labels).Text);
     }
+
+    [Fact]
+    public void OppositeBusStopsKeepBothNames()
+    {
+        var map = Parse("""
+            <node id="1" lon="0" lat="0"><tag k="highway" v="bus_stop"/><tag k="name" v="珞狮路黄家湾"/></node>
+            <node id="2" lon=".0004356" lat="0"><tag k="highway" v="bus_stop"/><tag k="name" v="珞狮路黄家湾"/></node>
+            """);
+        var renderer = new Renderer();
+        using var small = renderer.Render(map,Camera with {Zoom=16});
+        Assert.Empty(renderer.Labels);
+        using var frame = renderer.Render(map,Camera);
+        Assert.Equal(2,renderer.Labels.Count);
+        Assert.All(renderer.Labels,l => Assert.Equal(2,l.Lines));
+        Assert.False(renderer.Labels[0].Bounds.IntersectsWith(renderer.Labels[1].Bounds));
+    }
+
+    [Fact]
+    public void RoundaboutDefaultsToForwardUnlessExplicitlyOverridden()
+    {
+        var renderer = new Renderer();
+        SKColor[] Pixels(string value,int zoom = 17)
+        {
+            var map = Parse($"""
+                <node id="1" lon="-.0006" lat="0"/><node id="2" lon=".0006" lat="0"/>
+                <way id="3"><nd ref="1"/><nd ref="2"/><tag k="highway" v="primary"/>
+                  <tag k="junction" v="roundabout"/>{value}</way>
+                """);
+            using var image = renderer.Render(map,Camera with {Zoom=zoom},attribution:false);
+            return image.Pixels;
+        }
+        const string no = "<tag k='oneway' v='no'/>";
+        var forward = Pixels("");
+        Assert.Equal(forward,Pixels("<tag k='oneway' v='yes'/>"));
+        Assert.NotEqual(forward,Pixels(no));
+        Assert.NotEqual(forward,Pixels("<tag k='oneway' v='-1'/>"));
+        Assert.Equal(Pixels("",15),Pixels(no,15));
+    }
 }

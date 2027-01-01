@@ -30,7 +30,7 @@ public sealed partial class Renderer
     public int MissingGlyphs { get; private set; }
 
     // Carto addressing.mss, amenity-points.mss and placenames.mss.
-    record TypeStyle(int Rank, int Size, int WrapEm, string Ink, int Offset = 0, bool Bold = false);
+    record TypeStyle(int Rank, int Size, int WrapEm, string Ink, int Offset = 0, bool Bold = false, bool BusStop = false);
     static TypeStyle? PointStyle(Feature f, double z, double area)
     {
         string? Tag(string key) => f.Tags.GetValueOrDefault(key);
@@ -46,7 +46,7 @@ public sealed partial class Renderer
                 "bus_stop" => 9, "hospital" or "bicycle_rental" => 10,
                 "pharmacy" or "dentist" or "doctors" => 12, "bar" => 13, _ => 11
             };
-            return new(3,10,3,rule.Color,dy);
+            return new(3,10,3,rule.Color,dy,BusStop: rule.Style == "bus_stop");
         }
         if (f.Kind == "building")
             return z >= 14 && (z >= 17 || area > 3000) && area < 4000000
@@ -78,7 +78,7 @@ public sealed partial class Renderer
     {
         const int buffer = 320;
         var features = map.Query(view.World(-buffer,-buffer),view.World(view.Width+buffer,view.Height+buffer))
-            .Where(f => (f.Anchor.HasValue || f.Tags.ContainsKey("oneway") || !string.IsNullOrWhiteSpace(f.Name)) &&
+            .Where(f => (f.Anchor.HasValue || f.Tags.ContainsKey("oneway") || f.Tags.GetValueOrDefault("junction") == "roundabout" || !string.IsNullOrWhiteSpace(f.Name)) &&
                 (f.Kind is "point" or "poi" or "poi_line" || layers.HasFlag(Group(f))))
             .OrderBy(f => f.Id).ThenBy(f => f.Points[0].X).ThenBy(f => f.Points[0].Y).ToArray();
         using var layout = new Layout(canvas,bitmap,view,credit);
