@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-const reference = process.argv[2] ?? 'reference/openstreetmap-carto';
+const reference = process.argv[2] ?? 'reference/openstreetmap-carto-6.1.0';
 const read = async file => (await fs.readFile(path.join(reference,file),'utf8')).replace(/\r\n/g,'\n');
 const styles = ['style','landcover','water','amenity-points','stations','buildings','power','golf','water-features'];
 const sources = await Promise.all(styles.map(style => read('style/'+style+'.mss')));

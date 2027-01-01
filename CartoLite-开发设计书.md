@@ -14,7 +14,7 @@
 
 建议新仓库为 D:\dev\CartoLite，盘符可换。把本文放在新项目根目录。原仓库只作开发参考，发布包中不能有硬编码的开发机路径。
 
-原仓库在 Ubuntu 下的路径为 /home/kangaroo/dev/openstreetmap-carto，交接时 master 分支指向 0e52579ce1640ef48303ac54213a5a11edd03413。tmp 中的本地数据可能不随 Git 克隆提供，请从现有工作区复制。
+原仓库在 Ubuntu 下的路径为 /home/kangaroo/dev/openstreetmap-carto，交接时 master 分支指向 0e52579ce1640ef48303ac54213a5a11edd03413。该提交经上游标签核对为 OpenStreetMap Carto v6.1.0，后续开发以该发布版为参考。tmp 中的本地数据可能不随 Git 克隆提供，请从现有工作区复制。
 
 在 Windows 新项目根目录运行以下 PowerShell 可准备两个样本和一个对照瓦片。仅开发时复制需要访问 WSL。若新项目无法访问该目录，可通过资源管理器复制同名文件。
 

@@ -18,11 +18,17 @@ Windows x64 OSM 0.6 XML 地图浏览器，支持离线打开文件和按需联�
 
 本机运行 52 项自动化测试，包含边界解析、错误响应、取消和重开。实际通过窗口下载上述选区并自动打开，显示 32 个要素和 7 条标注。发布目录为 artifacts/M2.6/win-x64。
 
+## Carto 样式基准
+
+CartoLite 以 OpenStreetMap Carto **v6.1.0**（2026-09-10，提交 `0e52579ce1640ef48303ac54213a5a11edd03413`）为样式参考。后续移植以该标签的 CartoCSS 和图层配置为准。 [v6.1.0 上游源码](https://github.com/openstreetmap-carto/openstreetmap-carto/tree/v6.1.0)
+
+开发时可将 [v6.1.0 源码归档](https://codeload.github.com/openstreetmap-carto/openstreetmap-carto/tar.gz/refs/tags/v6.1.0) 解压到仓库根目录下的 `reference/`，得到 `reference/openstreetmap-carto-6.1.0/`。
+
 ## 点符号
 
 当前点符号使用 259 个原版 Carto SVG。缩放阈值、低缩放圆点或方块及分类图标来自本地 Carto 参考样式。图标和标注仍由 CartoLite 的排版器避让。
 
-如需从本地参考样式重新导入点符号，在仓库根目录运行 `node scripts/import-carto-poi.mjs`。日常构建直接使用仓库内的 `assets/styles/poi.json` 和 `assets/poi/`。
+如需从本地 v6.1.0 参考样式重新导入点符号，在仓库根目录运行 `node scripts/import-carto-poi.mjs`。日常构建直接使用仓库内的 `assets/styles/poi.json` 和 `assets/poi/`。
 
 ## M2.5.2 绿地和兴趣点
 
