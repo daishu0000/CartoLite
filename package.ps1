@@ -6,7 +6,8 @@ if ($LASTEXITCODE) { throw 'Publish failed' }
 $licenses = New-Item -ItemType Directory -Force "$out/licenses"
 Copy-Item THIRD-PARTY.txt $out
 Copy-Item licenses/Carto.txt "$licenses/Carto.txt"
-$packages = (Get-Content src/CartoLite.App/obj/project.assets.json -Raw | ConvertFrom-Json -AsHashtable).packageFolders.Keys | Select-Object -First 1
+$assets = Get-Content src/CartoLite.App/obj/project.assets.json -Raw -Encoding UTF8 | ConvertFrom-Json
+$packages = $assets.packageFolders.PSObject.Properties.Name | Select-Object -First 1
 foreach ($package in 'microsoft.netcore.app.runtime.win-x64/10.0.16','microsoft.windowsdesktop.app.runtime.win-x64/10.0.16','skiasharp/3.119.1','skiasharp.nativeassets.win32/3.119.1') {
     $folder = New-Item -ItemType Directory -Force "$licenses/$package"
     Get-ChildItem "$packages/$package/*" -Include 'LICENSE*','*NOTICES*' | Copy-Item -Destination $folder
