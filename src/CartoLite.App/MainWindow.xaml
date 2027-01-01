@@ -25,13 +25,13 @@
  <DockPanel>
   <DockPanel DockPanel.Dock="Top" Background="White">
    <TextBlock Text="CartoLite" FontFamily="Segoe UI" FontWeight="Bold" FontSize="22" Margin="20,13" Foreground="#12675C"/>
-   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,10">
+   <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right" Margin="8,10">
     <Button Click="Download" ToolTip="联网选择范围并下载 OSM 数据 (Ctrl+Shift+↓)">下载地图</Button>
     <Button Click="Open" Background="#12675C" Foreground="White">打开地图</Button>
     <Button x:Name="Cancel" Visibility="Collapsed" Click="Stop">取消</Button>
     <Button x:Name="FitButton" Click="Fit" IsEnabled="False">全图</Button>
     <Button x:Name="SaveButton" Click="Save" IsEnabled="False">导出 PNG</Button>
-   </StackPanel>
+   </WrapPanel>
    <TextBlock x:Name="FileLabel" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
   </DockPanel>
   <Border DockPanel.Dock="Top" Background="#F8FAFA" BorderBrush="#D8E2E0" BorderThickness="0,1">
@@ -60,10 +60,10 @@
   <Grid x:Name="Surface" Background="Transparent" MouseWheel="Wheel" MouseLeftButtonDown="Down"
    MouseLeftButtonUp="Up" MouseMove="MoveMap" SizeChanged="ResizeMap">
    <Image x:Name="Preview" Stretch="Fill"/>
-   <StackPanel x:Name="Hint" VerticalAlignment="Center" HorizontalAlignment="Center">
+   <StackPanel x:Name="Hint" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12">
     <Path Stroke="#12675C" StrokeThickness="3" HorizontalAlignment="Center" Data="M0,10 L20,2 40,10 60,2 60,44 40,52 20,44 0,52 Z M20,2 V44 M40,10 V52"/>
-    <TextBlock Text="拖入 .osm 文件或点击「下载地图」" FontSize="23" FontWeight="SemiBold" Margin="0,22,0,8"/>
-    <TextBlock Text="支持未压缩的 OpenStreetMap 0.6 XML" Foreground="#536872" HorizontalAlignment="Center"/>
+    <TextBlock Text="拖入 .osm 文件或点击「下载地图」" FontSize="23" FontWeight="SemiBold" Margin="0,22,0,8" TextWrapping="Wrap" TextAlignment="Center"/>
+    <TextBlock Text="支持未压缩的 OpenStreetMap 0.6 XML" Foreground="#536872" TextWrapping="Wrap" TextAlignment="Center"/>
    </StackPanel>
   </Grid>
  </DockPanel>

@@ -29,6 +29,7 @@ public partial class DownloadWindow : Window
     public DownloadWindow(View? current)
     {
         InitializeComponent();
+        WindowPlacement.FitOnStartup(this);
         initial = current is View v ? Region.Between(v.World(0,0),v.World(v.Width,v.Height))
             : new Region(114.33368,30.51522,114.35463,30.52878);
         if (!initial.Valid) initial = new Region(114.33368,30.51522,114.35463,30.52878);
