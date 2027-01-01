@@ -1,4 +1,4 @@
-# CartoLite
+# CartoLite v0.1.0-beta.1
 
 CartoLite 是一个 Windows x64 地图浏览器，可离线打开 OpenStreetMap 0.6 XML（`.osm`）文件，也可以联网框选下载数据。桌面端支持交互浏览与 PNG 导出，命令行支持按范围渲染 PNG 和批量生成 XYZ 栅格瓦片。
 
@@ -14,7 +14,7 @@ dotnet test -c Release --no-restore -m:1 -p:UseSharedCompilation=false
 ./package.ps1
 ```
 
-解压生成的 `artifacts/CartoLite-win-x64.zip`，打开其中的 `win-x64/CartoLite.exe`。发布包包含运行时，请保留同目录下的 DLL、样式、字体、符号和纹理资源。
+解压生成的 `artifacts/CartoLite-v0.1.0-beta.1-win-x64.zip`，打开其中的 `win-x64/CartoLite.exe`。发布包包含运行时，请保留同目录下的 DLL、样式、字体、符号和纹理资源。
 
 ## 浏览地图
 
@@ -36,6 +36,7 @@ dotnet test -c Release --no-restore -m:1 -p:UseSharedCompilation=false
 ```powershell
 $inputFile = 'C:\path\to\your-map.osm'
 $bounds = '<west>,<south>,<east>,<north>'
+.\cartolite-cli.exe --version
 .\cartolite-cli.exe render $inputFile --bbox $bounds --width 1200 --height 900 --output .\map.png
 .\cartolite-cli.exe tiles $inputFile --min-zoom 12 --max-zoom 18 --output .\tiles --dry-run
 .\cartolite-cli.exe tiles $inputFile --min-zoom 12 --max-zoom 18 --output .\tiles

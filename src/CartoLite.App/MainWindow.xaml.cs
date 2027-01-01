@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Title = $"CartoLite v{CartoLiteVersion.Value}";
         WindowPlacement.FitOnStartup(this);
         PreviewKeyDown += (_,e) =>
         {

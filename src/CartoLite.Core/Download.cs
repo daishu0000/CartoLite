@@ -38,7 +38,7 @@ public static class OnlineMap
     {
         var client = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All,
             MaxConnectionsPerServer = 2 }) { Timeout = TimeSpan.FromSeconds(75) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("CartoLite/2.6 (+https://github.com/daishu0000/CartoLite)");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd($"CartoLite/{CartoLiteVersion.Value} (+https://github.com/daishu0000/CartoLite)");
         return client;
     }
 

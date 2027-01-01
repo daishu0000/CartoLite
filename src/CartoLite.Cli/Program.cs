@@ -6,6 +6,8 @@ using SkiaSharp;
 
 const int maxPixels = 64_000_000;
 const string usage = """
+    cartolite-cli --version
+
     cartolite-cli render <input.osm> --bbox <west,south,east,north> --width <px> --height <px> --output <file.png>
 
     cartolite-cli tiles <input.osm> --min-zoom <0..22> --max-zoom <0..22> --output <directory> [--bbox <west,south,east,north>] [--resume] [--dry-run]
@@ -18,6 +20,12 @@ const string usage = """
     If the aspect ratios differ, transparent margins fill the remaining pixels.
     The output directory must exist. Existing output files are kept.
     """;
+
+if (args is ["--version"])
+{
+    Console.WriteLine($"CartoLite v{CartoLiteVersion.Value}");
+    return 0;
+}
 
 if (args.Length == 0 || args is ["--help" or "-h"] || args is ["render" or "tiles", "--help" or "-h"])
 {

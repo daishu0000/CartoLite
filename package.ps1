@@ -1,6 +1,9 @@
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
-$out = "artifacts/win-x64"
+$version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
+$packageName = "CartoLite-v$version-win-x64"
+$staging = "artifacts/$packageName"
+$out = "$staging/win-x64"
 dotnet publish src/CartoLite.App -c Release -r win-x64 --self-contained true --no-restore -m:1 -p:UseSharedCompilation=false -o $out
 if ($LASTEXITCODE) { throw 'Publish failed' }
 dotnet publish src/CartoLite.Cli -c Release -r win-x64 --self-contained true --no-restore -m:1 -p:UseSharedCompilation=false -o $out
@@ -26,5 +29,5 @@ foreach ($folder in 'poi','patterns') {
         }
     }
 }
-tar.exe -a -cf artifacts/CartoLite-win-x64.zip -C artifacts win-x64
+tar.exe -a -cf "artifacts/$packageName.zip" -C $staging win-x64
 if ($LASTEXITCODE) { throw 'Archive failed' }
