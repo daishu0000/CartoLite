@@ -1,8 +1,8 @@
-# CartoLite M2.6
+# CartoLite M2.7
 
 Windows x64 OSM 0.6 XML 地图浏览器，支持离线打开文件和按需联网下载。克隆后按[构建与测试](#构建与测试)生成本地发布包。仓库不包含样本、参考数据或发布产物，文中 `artifacts/` 和 `reference/` 链接指向本地文件。
 
-将 `artifacts/CartoLite-M2.6-win-x64.zip` 解压到本地，双击 win-x64/CartoLite.exe。请保留全部 DLL 以及 styles、fonts、symbols、patterns、poi 目录。无需单独安装 SDK 或运行时。
+将 `artifacts/CartoLite-M2.7-win-x64.zip` 解压到本地，双击 win-x64/CartoLite.exe。请保留全部 DLL 以及 styles、fonts、symbols、patterns、poi 目录。无需单独安装 SDK 或运行时。
 
 用「打开地图」选择 .osm 文件，或把文件拖进窗口。也可将文件路径作为唯一命令行参数。滚轮以指针为中心缩放，按住左键平移，「全图」回到文件范围。「导出 PNG」保存当前地图像素及署名，不含工具栏。读取期间可取消，读取失败保留上一张地图。底栏显示缺失引用和残缺面统计。
 
@@ -17,6 +17,22 @@ Windows x64 OSM 0.6 XML 地图浏览器，支持离线打开文件和按需联�
 仅打开下载窗口时请求 [OSM 预览瓦片](https://operations.osmfoundation.org/policies/tiles/)，瓦片坐标体现浏览位置，按需缓存在 %LOCALAPPDATA%/CartoLite/Tiles，7 天后再次访问时更新。提交下载时向 [Overpass](https://overpass-api.de/) 发送选区边界，查询节点、路径、multipolygon 和相关成员。不会上传本地文件。服务可能限流或超时，跨界要素可能不完整。离线打开文件无需访问这些服务。
 
 本机运行 52 项自动化测试，包含边界解析、错误响应、取消和重开。实际通过窗口下载上述选区并自动打开，显示 32 个要素和 7 条标注。发布目录为 artifacts/M2.6/win-x64。
+
+## M2.7 批量生成 XYZ 栅格瓦片
+
+在发布包的 `win-x64` 目录下运行。先预估数量，再写入瓦片。
+
+```powershell
+.\cartolite-cli.exe tiles .\lujiazui.osm --min-zoom 12 --max-zoom 18 --output .\tiles --dry-run
+.\cartolite-cli.exe tiles .\lujiazui.osm --min-zoom 12 --max-zoom 18 --output .\tiles
+```
+
+- 从本地 OSM XML 离线渲染。默认使用文件声明的范围，缺省时按要素范围计算。可加 `--bbox "121.495,31.230,121.516,31.244"` 指定西、南、东、北。选区决定输出哪些完整瓦片，边缘不裁切。源文件范围外可能缺少地物。
+- 层级为 0 至 22 的整数，包含起止层级。数量随层级快速增长，`--dry-run` 只统计，不创建目录。
+- 输出为 Web Mercator XYZ 格式的 `{z}/{x}/{y}.png`，每张 256×256，Y 从北向南递增。按全球网格对齐的 4×4 大瓦片绘制，四周各留 128 像素缓冲区。相邻大瓦片独立排版，边界处文字仍可能重复或截断。
+- 默认创建目录或使用空目录。按 Ctrl+C 取消后，在原命令末尾加 `--resume` 续生成。已有 PNG 按路径跳过，不核对内容。更换源数据、样式或版本后请使用新目录。
+- 瓦片不叠印署名。展示地图时请在地图上清晰显示 `attribution.txt` 中的 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 署名和链接。
+- 退出码 0 表示成功，1 表示执行失败，2 表示参数错误，130 表示取消。
 
 ## 命令行导出 PNG
 
