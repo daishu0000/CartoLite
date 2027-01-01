@@ -153,13 +153,14 @@ public static partial class Osm
             }
             string? area = Area(t);
             bool closed = way.Nodes.Length >= 4 && way.Nodes[0] == way.Nodes[^1];
-            if (area == "bridge" && !closed) area = null;
+            if (!closed && area is ("bridge" or "pier_area" or "breakwater_area" or "groyne_area" or "dam_area"))
+                area = null;
             if (area == null && HasPoi(t) && Tag("area") != "no" && closed)
                 area = "poi";
             bool tunnel = Feature.HasTunnelTags(t);
             var line = Tag("natural") == "tree_row" ? "tree_row" : Tag("highway") is string road && Tag("area") != "yes" && area != "bridge" ? road.Replace("_link","") :
-                Tag("waterway") is "stream" or "river" or "canal" or "ditch" ? "stream" :
-                tunnel && Tag("railway") == "subway" ? "subway_tunnel" : null;
+                Tag("waterway") is "stream" or "river" or "canal" or "ditch" ? "stream" : null;
+            var infrastructure = InfrastructureLine(t,area,consumed,way.Id);
             if (line == "path" && Tag("bicycle") == "designated") line = "cycleway";
             int layer = int.TryParse(Tag("layer"), out var l) ? l :
                 Tag("bridge") is not (null or "no") ? 1 : tunnel ? -1 : 0;
@@ -168,7 +169,12 @@ public static partial class Osm
             void FinishLine()
             {
                 if (points.Count < 2) return;
-                if (line != null) features.Add(new(way.Id, line, layer, points.ToArray(), t));
+                if (line != null || infrastructure != null)
+                {
+                    var geometry = points.ToArray();
+                    if (line != null) features.Add(new(way.Id,line,layer,geometry,t));
+                    if (infrastructure != null) features.Add(new(way.Id,infrastructure,layer,geometry,t));
+                }
                 if (area == null && (Tag("ford") is "yes" or "stepping_stones" ||
                     Tag("leisure") == "slipway" || Tag("man_made") == "ceremonial_gate"))
                 {

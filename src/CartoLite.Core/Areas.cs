@@ -9,6 +9,8 @@ public static partial class Osm
         string? Tag(string k) => tags.GetValueOrDefault(k);
         if (Tag("area") == "no") return null;
         if (Tag("man_made") == "bridge") return "bridge";
+        if (Tag("man_made") is "pier" or "breakwater" or "groyne") return Tag("man_made") + "_area";
+        if (Tag("waterway") == "dam") return "dam_area";
         if (Tag("building") is not (null or "no")) return "building";
         if (Tag("natural") == "water" || Tag("landuse") is "reservoir" or "basin" || Tag("waterway") == "riverbank")
             return "water";

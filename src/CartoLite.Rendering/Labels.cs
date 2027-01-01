@@ -14,7 +14,8 @@ public sealed partial class Renderer
 {
     static Layers Group(Feature f) => f.Kind switch
     {
-        "water" or "stream" => Layers.Water,
+        "water" or "stream" or "pier_area" or "breakwater_area" or "groyne_area" or "dam_area" or
+        "pier_line" or "breakwater_line" or "groyne_line" or "dam_line" or "weir_line" or "lock_gate_line" => Layers.Water,
         "building" => Layers.Buildings,
         "green" or "pitch" or "running" or "grass" or "garden" or "recreation" or "playground" or
         "forest" or "scrub" or "heath" or "orchard" or "vineyard" or "plant_nursery" or "farmland" or
@@ -33,6 +34,10 @@ public sealed partial class Renderer
     static TypeStyle? PointStyle(Feature f, double z, double area)
     {
         string? Tag(string key) => f.Tags.GetValueOrDefault(key);
+        if (f.Kind == "bridge")
+            return z >= 12 && area is > 125 and < 768000
+                ? new(2,area switch { >16000 => 14, >4000 => 13, >1000 => 12, >250 => 11, _ => 10 },3,"#000000")
+                : null;
         if (PoiText(f) is PoiLabel rule)
         {
             if (z < rule.Zoom) return null;

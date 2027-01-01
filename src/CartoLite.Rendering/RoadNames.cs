@@ -111,6 +111,7 @@ public sealed partial class Renderer
     void DrawArrows(Layout layout, Feature[] features, View view)
     {
         foreach (var group in features.Where(f => f.WorldArea == 0 && f.Points.Length > 1 &&
+                     !f.Kind.EndsWith("_line",StringComparison.Ordinal) &&
                      f.Tags.ContainsKey("highway") && f.Tags.GetValueOrDefault("oneway") is "yes" or "1" or "true" or "-1")
                      .GroupBy(f => (f.Name,f.Kind,f.Layer,f.IsTunnel,Direction:f.Tags["oneway"]))
                      .OrderByDescending(g => g.Key.Layer))

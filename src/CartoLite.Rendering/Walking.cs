@@ -15,13 +15,6 @@ public sealed partial class Renderer
     // steps need butt caps so adjacent treads remain visibly separated.
     static RoadStroke LineStyle(Feature f, Brush b, double zoom, double scale)
     {
-        if (f.Kind == "subway_tunnel")
-        {
-            bool service = f.Tags.GetValueOrDefault("service") is "spur" or "siding" or "yard";
-            double width = service ? zoom switch { <17 => .75, <18 => 1, <19 => 1.5, _ => 2 } : 2;
-            return service && zoom < 14 ? default : new(b.Fill,width,null,0,[5,3],SKStrokeCap.Butt);
-        }
-
         var stroke = GroundLineStyle(f,b,zoom,scale);
         if (!f.IsTunnel || stroke.Width == 0) return stroke;
         if (f.Kind is "cycleway" or "footway" or "path" or "steps" or "bridleway" or "track")
