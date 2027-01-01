@@ -12,6 +12,7 @@ public static partial class Osm
         if (Tag("man_made") is "pier" or "breakwater" or "groyne") return Tag("man_made") + "_area";
         if (Tag("waterway") == "dam") return "dam_area";
         if (Tag("building") is not (null or "no")) return "building";
+        if (IsPlatform(tags) && (Tag("area") == "yes" || Tag("type") == "multipolygon")) return "platform_area";
         if (Tag("natural") == "water" || Tag("landuse") is "reservoir" or "basin" || Tag("waterway") == "riverbank")
             return "water";
         if (Tag("leisure") == "pitch") return "pitch";
@@ -30,6 +31,7 @@ public static partial class Osm
         if (Tag("amenity") is "school" or "university" or "college" or "kindergarten" or "hospital" or "clinic"
             or "community_centre" || Tag("landuse") == "education") return "campus";
         if (Tag("landuse") == "residential") return "housing";
+        if (Tag("landuse") == "railway") return "railway_land";
         if (HasPoi(tags) && (Tag("area") == "yes" || Tag("type") == "multipolygon")) return "poi";
         if (Tag("highway") == "pedestrian" && (Tag("area") == "yes" || Tag("type") == "multipolygon")) return "plaza";
         return null;
@@ -63,7 +65,9 @@ public static partial class Osm
             var p = polygon.InteriorPoint;
             if (!p.IsEmpty && polygon.Contains(p)) anchor = new(p.X,p.Y);
         }
-        return new(id,kind,0,Points(polygon.ExteriorRing),tags)
+        int layer = (kind is "building" or "platform_area") &&
+            int.TryParse(tags.GetValueOrDefault("layer"),out var explicitLayer) ? explicitLayer : 0;
+        return new(id,kind,layer,Points(polygon.ExteriorRing),tags)
         {
             WorldArea = polygon.Area, Holes = polygon.Holes.Select(Points).ToArray(), Anchor = anchor, FromRelation = relation
         };

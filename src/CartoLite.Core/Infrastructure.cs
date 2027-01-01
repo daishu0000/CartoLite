@@ -2,6 +2,12 @@ namespace CartoLite.Core;
 
 public static partial class Osm
 {
+    static bool IsPlatform(IReadOnlyDictionary<string,string> tags) =>
+        tags.GetValueOrDefault("highway") == "platform" ||
+        tags.GetValueOrDefault("railway") == "platform" &&
+        tags.GetValueOrDefault("location") != "underground" &&
+        tags.GetValueOrDefault("tunnel") is not ("yes" or "building_passage" or "avalanche_protector");
+
     static string? InfrastructureLine(IReadOnlyDictionary<string,string> tags, string? area,
         HashSet<(long,string)> consumed, long id)
     {
@@ -15,6 +21,9 @@ public static partial class Osm
             return area == areaKind || consumed.Contains((id,areaKind)) ? null : waterfront + "_line";
         }
         if (water is "weir" or "lock_gate") return water + "_line";
+        if (IsPlatform(tags))
+            return area == "platform_area" || consumed.Contains((id,"platform_area")) || Feature.HasTunnelTags(tags)
+                ? null : "platform_line";
         if (Tag("railway") is "rail" or "tram" or "light_rail" or "narrow_gauge" or
             "funicular" or "subway" or "monorail" or "miniature" or "disused" or "construction") return "railway_line";
         if (Tag("aerialway") is "cable_car" or "gondola" or "mixed_lift" or "goods" or "chair_lift" or

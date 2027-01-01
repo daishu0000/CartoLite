@@ -86,6 +86,10 @@ public sealed partial class Renderer
                 foreach (var stroke in RailwayStrokes(feature,z))
                     Stroke(stroke.Color,stroke.Width,stroke.Dash,stroke.Cap);
                 break;
+            case "platform_line" when z >= 16:
+                Stroke("#808080",6,cap: SKStrokeCap.Round);
+                Stroke("#bbbbbb",4,cap: SKStrokeCap.Round);
+                break;
         }
     }
 
@@ -139,7 +143,7 @@ public sealed partial class Renderer
     {
         var railway = feature.Tags.GetValueOrDefault("railway");
         bool minor = feature.Tags.GetValueOrDefault("service") is "spur" or "siding" or "yard";
-        bool preserved = feature.Tags.GetValueOrDefault("preserved") == "yes";
+        bool preserved = feature.Tags.GetValueOrDefault("railway:preserved") == "yes";
         bool tunnel = feature.IsTunnel;
         float[]? tunnelDash = tunnel ? [5,3] : null;
         if (railway == "construction")

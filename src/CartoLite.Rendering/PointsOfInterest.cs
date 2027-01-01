@@ -16,6 +16,7 @@ public sealed partial class Renderer
         string? Tag(string key) => f.Tags.GetValueOrDefault(key);
         if (Tag("highway") == "bus_stop") return new("bus_stop",17,transit,0);
         if (Tag("railway") == "subway_entrance") return new("entrance",19,transit,0);
+        if (Tag("railway") == "tram_stop") return new("tram_stop",16,"#546398",0);
         if (Tag("railway") is "station" or "halt")
             return new("station",Tag("station") == "subway" ? 15 : 14,"#546398",0);
 

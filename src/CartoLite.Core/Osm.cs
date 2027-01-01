@@ -155,12 +155,12 @@ public static partial class Osm
             }
             string? area = Area(t);
             bool closed = way.Nodes.Length >= 4 && way.Nodes[0] == way.Nodes[^1];
-            if (!closed && area is ("bridge" or "pier_area" or "breakwater_area" or "groyne_area" or "dam_area"))
+            if (!closed && area is ("bridge" or "pier_area" or "breakwater_area" or "groyne_area" or "dam_area" or "platform_area"))
                 area = null;
             if (area == null && HasPoi(t) && Tag("area") != "no" && closed)
                 area = "poi";
             bool tunnel = Feature.HasTunnelTags(t);
-            var line = Tag("natural") == "tree_row" ? "tree_row" : Tag("highway") is string road && Tag("area") != "yes" && area != "bridge" ? road.Replace("_link","") :
+            var line = Tag("natural") == "tree_row" ? "tree_row" : Tag("highway") is string road and not "platform" && Tag("area") != "yes" && area != "bridge" ? road.Replace("_link","") :
                 Tag("waterway") is "stream" or "river" or "canal" or "ditch" ? "stream" : null;
             var infrastructure = InfrastructureLine(t,area,consumed,way.Id);
             if (line == "path" && Tag("bicycle") == "designated") line = "cycleway";

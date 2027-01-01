@@ -82,14 +82,41 @@ public sealed partial class Renderer
             .Where(a => a.Brush.MinZoom <= v.Zoom)
             // project.mml landcover draws larger areas first across categories.
             .OrderBy(a => a.Feature.WorldArea > 0 && Group(a.Feature) is Layers.Land or Layers.Green ? -1 : a.Brush.Order)
+            .ThenBy(a => a.Feature.Kind is "building" or "platform_area" ? a.Feature.Layer : 0)
             .ThenByDescending(a => a.Feature.WorldArea).ThenBy(a => a.Brush.Order).ThenBy(a => a.Feature.Id);
-        var roads = new List<(int Layer, int Structure, SKPath Path, RoadStroke Style, Feature? Railway)>();
+        var roads = new List<(int Layer, int Structure, SKPath Path, RoadStroke Style, Feature? Infrastructure)>();
+        var platforms = new List<(Feature Feature, Brush Brush)>();
         void Stroke(SKPath path, SKColor color, double width)
         {
             paint.Style = SKPaintStyle.Stroke;
             paint.Color = color;
             paint.StrokeWidth = (float)width;
             canvas.DrawPath(path,paint);
+        }
+        void AddRing(SKPath path, Pt[] points, bool closed)
+        {
+            var first = v.Screen(points[0]);
+            path.MoveTo((float)first.X,(float)first.Y);
+            foreach (var point in points.AsSpan(1))
+            {
+                var p = v.Screen(point);
+                path.LineTo((float)p.X,(float)p.Y);
+            }
+            if (closed) path.Close();
+        }
+        void DrawPlatforms()
+        {
+            foreach (var (platform,brush) in platforms)
+            {
+                using var path = new SKPath { FillType = SKPathFillType.EvenOdd };
+                AddRing(path,platform.Points,true);
+                foreach (var hole in platform.Holes) AddRing(path,hole,true);
+                Stroke(path,SKColors.Gray,2);
+                paint.Style = SKPaintStyle.Fill;
+                paint.Color = brush.Fill;
+                canvas.DrawPath(path,paint);
+            }
+            platforms.Clear();
         }
         try
         {
@@ -100,26 +127,22 @@ public sealed partial class Renderer
                     Tree(canvas,v,f,b.Fill);
                     continue;
                 }
+                if (f.Kind == "platform_area")
+                {
+                    platforms.Add((f,b));
+                    continue;
+                }
                 var path = new SKPath();
                 bool infrastructure = f.Kind.EndsWith("_line",StringComparison.Ordinal);
                 bool road = b.Width > 0 && f.Kind != "stream" && !infrastructure;
-                bool railway = f.Kind == "railway_line";
-                if (road || railway)
-                    roads.Add((f.Layer,f.IsTunnel ? -1 : f.IsBridge ? 1 : 0,path,
-                        road ? LineStyle(f,b,v.Zoom,scale) : default,railway ? f : null));
-                void AddRing(Pt[] points)
+                bool transportLine = f.Kind is "railway_line" or "platform_line";
+                AddRing(path,f.Points,b.Width == 0);
+                if (road || transportLine)
                 {
-                    var first = v.Screen(points[0]);
-                    path.MoveTo((float)first.X,(float)first.Y);
-                    foreach (var p in points.AsSpan(1))
-                    {
-                        var s = v.Screen(p);
-                        path.LineTo((float)s.X,(float)s.Y);
-                    }
-                    if (b.Width == 0) path.Close();
+                    roads.Add((f.Layer,f.IsTunnel ? -1 : f.IsBridge ? 1 : 0,path,
+                        road ? LineStyle(f,b,v.Zoom,scale) : default,transportLine ? f : null));
+                    continue;
                 }
-                AddRing(f.Points);
-                if (road || railway) continue;
                 using (path)
                 {
                     if (infrastructure) DrawInfrastructure(canvas,v,f,path);
@@ -127,12 +150,13 @@ public sealed partial class Renderer
                     else
                     {
                         path.FillType = SKPathFillType.EvenOdd;
-                        foreach (var hole in f.Holes) AddRing(hole);
+                        foreach (var hole in f.Holes) AddRing(path,hole,true);
+                        var (fill,edge) = f.Kind == "building" ? BuildingColors(f,v.Zoom,b) : (b.Fill,b.Edge);
                         paint.Style = SKPaintStyle.Fill;
-                        paint.Color = b.Fill;
+                        paint.Color = fill;
                         canvas.DrawPath(path,paint);
                         Pattern(canvas,v,f,path);
-                        if (b.Edge is SKColor edge) Stroke(path,edge,.75);
+                        if (edge is SKColor outline) Stroke(path,outline,.75);
                         if (f.Kind == "dam_area" && v.Zoom >= 14)
                             Stroke(path,SKColor.Parse(v.Zoom < 15 ? "#787878" : "#5e5e5e"),1);
                         if (v.Zoom >= 15 && f.Kind is "recreation" or "playground" or "parking")
@@ -142,6 +166,7 @@ public sealed partial class Renderer
             }
             foreach (var group in roads.GroupBy(a => (a.Structure,a.Layer)).OrderBy(g => g.Key))
             {
+                if (group.Key.Structure >= 0 && platforms.Count > 0) DrawPlatforms();
                 using var tunnelDashes = group.Any(road => road.Style.Casing is RoadCasing.PathTunnel or RoadCasing.RoadTunnel)
                     ? SKPathEffect.CreateDash([4,2],0) : null;
                 foreach (var (_,_,path,b,_) in group)
@@ -178,11 +203,22 @@ public sealed partial class Renderer
                     paint.PathEffect = null;
                     paint.StrokeCap = SKStrokeCap.Round;
                 }
-                foreach (var (_,_,path,_,railway) in group)
-                    if (railway != null) DrawInfrastructure(canvas,v,railway,path);
+                foreach (var (_,_,path,_,line) in group)
+                    if (line != null) DrawInfrastructure(canvas,v,line,path);
             }
+            if (platforms.Count > 0) DrawPlatforms();
         }
         finally { foreach (var road in roads) road.Path.Dispose(); }
+    }
+
+    static (SKColor Fill, SKColor? Edge) BuildingColors(Feature feature, double zoom, Brush brush)
+    {
+        string? Tag(string key) => feature.Tags.GetValueOrDefault(key);
+        if (Tag("building") != "train_station" && Tag("public_transport") != "station" &&
+            Tag("amenity") != "place_of_worship" && Tag("aeroway") != "terminal" && Tag("aerialway") != "station")
+            return (brush.Fill,brush.Edge);
+        return (SKColor.Parse(zoom switch { <15 => "#af9c8d", <16 => "#b9a99c", _ => "#c4b6ab" }),
+            zoom < 15 ? null : SKColor.Parse("#a48f7e"));
     }
 
     public static void Export(SKBitmap bitmap, Stream stream)

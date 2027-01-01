@@ -90,9 +90,52 @@ public sealed partial class Renderer
                 {
                     var run = path.Follow(center+delta,glyphs,width,offset);
                     if (run == null) continue;
-                    if (!pathLabel && view.Zoom >= 16 && !layout.ShowsRoad(run[run.Count/2].X,run[run.Count/2].Y,halo)) continue;
+                    if (!pathLabel && view.Zoom >= 16 && !ShowsRoad(layout,run[run.Count/2],halo)) continue;
                     if (layout.TryDraw(name,run,pathLabel ? new SKColor(34,34,34) : SKColors.Black,halo,0,repeat)) break;
                 }
+            }
+        }
+    }
+
+    static bool ShowsRoad(Layout layout, Positioned glyph, SKColor fill)
+    {
+        if (layout.ShowsRoad(glyph.X,glyph.Y,fill)) return true;
+        // An embedded tram rail can cover the centerline without covering the road.
+        float dx = 2*MathF.Sin(glyph.Angle), dy = 2*MathF.Cos(glyph.Angle);
+        return layout.ShowsRoad(glyph.X-dx,glyph.Y+dy,fill) &&
+            layout.ShowsRoad(glyph.X+dx,glyph.Y-dy,fill);
+    }
+
+    static void DrawRailwayNames(Layout layout, Feature[] features, View view)
+    {
+        if (view.Zoom < 11) return;
+        var candidates = features.Where(f => f.Kind == "railway_line" && !string.IsNullOrWhiteSpace(f.Name) &&
+            !f.IsTunnel && !f.Tags.ContainsKey("highway"))
+            .OrderBy(f => f.Layer).ThenByDescending(f => f.Name!.Length)
+            .ThenByDescending(f => f.Name,StringComparer.Ordinal).ThenByDescending(f => f.Id);
+        foreach (var rail in candidates)
+        {
+            string? Tag(string key) => rail.Tags.GetValueOrDefault(key);
+            bool main = Tag("railway") == "rail";
+            if ((main || Tag("railway") == "tram") && Tag("service") is "spur" or "siding" or "yard") continue;
+            bool fast = main && Tag("highspeed") == "yes";
+            bool route = fast || main && Tag("usage") == "main";
+            double z = view.Zoom;
+            if (z < (fast ? 11 : route ? 14 : 17)) continue;
+            int size = route ? (z >= 19 ? 12 : z >= 17 ? 11 : 10) : (z >= 19 ? 11 : 10);
+            int offset = fast && z < 13 ? 3 : size-4;
+            int spacing = !route ? 900 : (fast && z >= 14 || z >= 17) ? 600 : 300;
+            var name = rail.Name!.Trim();
+            var glyphs = layout.Measure(name,size);
+            if (glyphs.Count == 0) continue;
+            float width = glyphs.Sum(g => g.Width);
+            var path = new RoadPath(rail.Points.Select(view.Screen));
+            if (path.Length < width+6) continue;
+            foreach (double center in path.Centers(view,spacing,width))
+            {
+                var run = path.Follow(center,glyphs,width,offset);
+                if (run != null)
+                    layout.TryDraw(name,run,SKColor.Parse("#666666"),new SKColor(255,255,255,153),0,repeat:200);
             }
         }
     }

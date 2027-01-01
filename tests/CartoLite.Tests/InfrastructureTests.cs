@@ -70,6 +70,61 @@ public class InfrastructureTests
     }
 
     [Fact]
+    public void CoveredPlatformAreaMasksTunnelButKeepsSurfaceRail()
+    {
+        var map = Read("""
+            <node id="1" lon="-.001" lat="-.0002"/><node id="2" lon=".001" lat="-.0002"/>
+            <node id="3" lon=".001" lat=".0002"/><node id="4" lon="-.001" lat=".0002"/>
+            <node id="5" lon="-.001" lat="0"/><node id="6" lon=".001" lat="0"/>
+            <node id="7" lon="-.001" lat=".00008"/><node id="8" lon=".001" lat=".00008"/>
+            <way id="10"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/>
+              <tag k="railway" v="platform"/><tag k="area" v="yes"/><tag k="covered" v="yes"/><tag k="layer" v="-1"/></way>
+            <way id="11"><nd ref="5"/><nd ref="6"/><tag k="railway" v="rail"/><tag k="tunnel" v="yes"/></way>
+            <way id="12"><nd ref="7"/><nd ref="8"/><tag k="railway" v="rail"/></way>
+            <way id="13"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/>
+              <tag k="railway" v="platform"/><tag k="area" v="yes"/><tag k="location" v="underground"/></way>
+            """);
+        var features = map.Query(new(0,0),new(1,1)).ToArray();
+        var platform = Assert.Single(features,f => f.Id == 10);
+        Assert.Equal("platform_area",platform.Kind);
+        Assert.Equal(-1,platform.Layer);
+        Assert.DoesNotContain(features,f => f.Id == 13);
+        var renderer = new Renderer();
+        var view = new View(Pt.Project(0,0),18,256,256);
+        using var before = renderer.Render(map,view with { Zoom = 15 });
+        using var tile = renderer.Render(map,view);
+        using var withoutRoads = renderer.Render(map,view,layers: Layers.All & ~Layers.Roads);
+        var fill = SKColor.Parse("#bbbbbb");
+        Assert.NotEqual(fill,before.GetPixel(128,128));
+        Assert.All(Enumerable.Range(64,128),x => Assert.Equal(fill,tile.GetPixel(x,128)));
+        Assert.Contains(Enumerable.Range(64,128),x => tile.GetPixel(x,113) == SKColor.Parse("#707070"));
+        Assert.NotEqual(fill,withoutRoads.GetPixel(128,128));
+    }
+
+    [Fact]
+    public void TramStopAndSurfaceTrackNamesUseCartoZoomThresholds()
+    {
+        var map = Read("""
+            <node id="1" lon="-.002" lat="-.0006"/><node id="2" lon=".002" lat="-.0006"/>
+            <node id="3" lon="0" lat=".0006"><tag k="railway" v="tram_stop"/>
+              <tag k="public_transport" v="stop_position"/><tag k="name" v="Tram Stop"/></node>
+            <way id="10"><nd ref="1"/><nd ref="2"/><tag k="railway" v="rail"/><tag k="name" v="Station Track"/></way>
+            <way id="11"><nd ref="1"/><nd ref="2"/><tag k="railway" v="rail"/><tag k="name" v="Hidden Track"/>
+              <tag k="tunnel" v="yes"/></way>
+            """);
+        var renderer = new Renderer();
+        var view = new View(Pt.Project(0,0),18,512,512);
+        using var low = renderer.Render(map,view with { Zoom = 15 });
+        Assert.Empty(renderer.Labels);
+        using var mid = renderer.Render(map,view with { Zoom = 16 });
+        Assert.Equal("Tram Stop",Assert.Single(renderer.Labels).Text);
+        using var high = renderer.Render(map,view);
+        Assert.Contains(renderer.Labels,label => label.Text == "Tram Stop");
+        Assert.Contains(renderer.Labels,label => label.Text == "Station Track" && label.AlongRoad);
+        Assert.DoesNotContain(renderer.Labels,label => label.Text == "Hidden Track");
+    }
+
+    [Fact]
     public void BridgeNameUsesBridgeZoomAndArea()
     {
         var map = Read("""

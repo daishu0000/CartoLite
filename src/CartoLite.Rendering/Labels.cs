@@ -20,7 +20,7 @@ public sealed partial class Renderer
         "green" or "pitch" or "running" or "grass" or "garden" or "recreation" or "playground" or
         "forest" or "scrub" or "heath" or "orchard" or "vineyard" or "plant_nursery" or "farmland" or
         "allotments" or "tree" or "tree_row" => Layers.Green,
-        "campus" or "housing" or "parking" or "commercial" or "retail" or "construction" => Layers.Land,
+        "campus" or "housing" or "parking" or "commercial" or "retail" or "construction" or "railway_land" => Layers.Land,
         "point" or "poi" or "poi_line" => Layers.Labels,
         _ => Layers.Roads
     };
@@ -38,10 +38,15 @@ public sealed partial class Renderer
             return z >= 12 && area is > 125 and < 768000
                 ? new(2,area switch { >16000 => 14, >4000 => 13, >1000 => 12, >250 => 11, _ => 10 },3,"#000000")
                 : null;
+        if (f.Kind == "platform_area")
+            return z >= 15 && area is > 3000 and < 768000 && Tag("covered") != "yes"
+                ? new(2,11,3,"#000000") : null;
+        if (f.Kind == "railway_land") return null;
         if (PoiText(f) is PoiLabel rule)
         {
             if (z < rule.Zoom) return null;
             if (rule.Style == "station") return new(1,z >= 16 ? 11 : 10,3,rule.Color,10,true);
+            if (rule.Style == "tram_stop") return new(1,10,3,rule.Color,10);
             int dy = rule.Style switch {
                 "bus_stop" => 9, "hospital" or "bicycle_rental" => 10,
                 "pharmacy" or "dentist" or "doctors" => 12, "bar" => 13, _ => 11
@@ -82,10 +87,23 @@ public sealed partial class Renderer
                 (f.Kind is "point" or "poi" or "poi_line" || layers.HasFlag(Group(f))))
             .OrderBy(f => f.Id).ThenBy(f => f.Points[0].X).ThenBy(f => f.Points[0].Y).ToArray();
         using var layout = new Layout(canvas,bitmap,view,credit);
+        bool showLabels = layers.HasFlag(Layers.Labels);
+        if (showLabels && view.Zoom >= 16)
+        {
+            // Carto's stations layer places stop labels before the dense amenity markers.
+            foreach (var stop in features.Where(f => f.Anchor.HasValue && f.Tags.GetValueOrDefault("railway") == "tram_stop" &&
+                !string.IsNullOrWhiteSpace(f.Name)))
+            {
+                if (PointStyle(stop,view.Zoom,0) is TypeStyle style)
+                    layout.Place(stop.Name!.Trim(),view.Screen(stop.Anchor!.Value),style);
+            }
+        }
         if (layers.HasFlag(Layers.Poi)) DrawIcons(layout,features,view);
-        if (!layers.HasFlag(Layers.Labels)) return;
+        if (!showLabels) return;
         DrawRoadNames(layout,features,view);
-        var candidates = features.Where(f => f.Kind != "poi_line" && f.Anchor.HasValue && !string.IsNullOrWhiteSpace(f.Name))
+        DrawRailwayNames(layout,features,view);
+        var candidates = features.Where(f => f.Kind != "poi_line" && f.Anchor.HasValue && !string.IsNullOrWhiteSpace(f.Name) &&
+            f.Tags.GetValueOrDefault("railway") != "tram_stop")
             .Select(f => (Feature:f, Style:PointStyle(f,view.Zoom,f.WorldArea*view.Scale*view.Scale)))
             .Where(a => a.Style != null).OrderBy(a => a.Style!.Rank).ThenByDescending(a => a.Feature.WorldArea);
         foreach (var (feature,style) in candidates)
