@@ -8,6 +8,7 @@ public static partial class Osm
     {
         string? Tag(string k) => tags.GetValueOrDefault(k);
         if (Tag("area") == "no") return null;
+        if (Tag("man_made") == "bridge") return "bridge";
         if (Tag("building") is not (null or "no")) return "building";
         if (Tag("natural") == "water" || Tag("landuse") is "reservoir" or "basin" || Tag("waterway") == "riverbank")
             return "water";

@@ -23,6 +23,7 @@
     { "kind":"plaza", "fill":"#dddde8" },
     { "kind":"water", "fill":"#aad3df" },
     { "kind":"stream", "fill":"#aad3df", "width":3 },
+    { "kind":"bridge", "fill":"#b8b8b8", "minZoom":12 },
     { "kind":"building", "fill":"#d9d0c9", "edge":"#b9aba1", "minZoom":14 },
     { "kind":"tree|tree_row", "fill":"#90c17b", "minZoom":16 },
     { "kind":"road", "fill":"#ffffff", "edge":"#bababa", "width":4 },

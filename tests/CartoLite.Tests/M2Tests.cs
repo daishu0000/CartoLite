@@ -28,6 +28,43 @@ public class M2Tests
     static Map Read(string xml) => Osm.Read(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
     static readonly View Camera = new(Pt.Project(.002,.002),17,512,512);
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BridgeDeckRendersAboveWaterAndBelowRoads(bool relation)
+    {
+        var bridgeTag = """<tag k="man_made" v="bridge"/>""";
+        var deckTags = relation ? "" : bridgeTag;
+        var deckRelation = relation
+            ? $"""<relation id="20"><member type="way" ref="11" role="outer"/><tag k="type" v="multipolygon"/>{bridgeTag}</relation>"""
+            : "";
+        var map = Read($"""
+            <osm version="0.6">
+              <node id="1" lon="-.02" lat="-.02"/><node id="2" lon=".02" lat="-.02"/>
+              <node id="3" lon=".02" lat=".02"/><node id="4" lon="-.02" lat=".02"/>
+              <node id="5" lon="-.02" lat="0"/><node id="6" lon=".02" lat="0"/>
+              <way id="10"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/><tag k="natural" v="water"/></way>
+              <way id="11"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/>{deckTags}</way>
+              <way id="12"><nd ref="5"/><nd ref="6"/><tag k="highway" v="residential"/><tag k="bridge" v="yes"/></way>
+              {deckRelation}
+            </osm>
+            """);
+        var deck = Assert.Single(map.Query(new(0,0),new(1,1)),f => f.Kind == "bridge");
+        Assert.Equal(relation,deck.FromRelation);
+
+        var view = new View(Pt.Project(0,0),12,256,256);
+        var renderer = new Renderer();
+        var water = SKColor.Parse("#aad3df");
+        using var early = renderer.Render(map,view with { Zoom = 11.99 });
+        Assert.Equal(water,early.GetPixel(128,100));
+        using var frame = renderer.Render(map,view);
+        Assert.Equal(SKColor.Parse("#b8b8b8"),frame.GetPixel(128,100));
+        using var road = renderer.Render(map,view with { Zoom = 17 });
+        Assert.Equal(SKColors.White,road.GetPixel(128,128));
+        using var withoutRoads = renderer.Render(map,view,layers: Layers.Water);
+        Assert.Equal(water,withoutRoads.GetPixel(128,100));
+    }
+
     [Fact]
     public void ReversedSegmentsLeaveRealHole()
     {

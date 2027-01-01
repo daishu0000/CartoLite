@@ -152,10 +152,12 @@ public static partial class Osm
                         crossingTracks[node] = track;
             }
             string? area = Area(t);
-            if (area == null && HasPoi(t) && Tag("area") != "no" && way.Nodes.Length >= 4 && way.Nodes[0] == way.Nodes[^1])
+            bool closed = way.Nodes.Length >= 4 && way.Nodes[0] == way.Nodes[^1];
+            if (area == "bridge" && !closed) area = null;
+            if (area == null && HasPoi(t) && Tag("area") != "no" && closed)
                 area = "poi";
             bool tunnel = Feature.HasTunnelTags(t);
-            var line = Tag("natural") == "tree_row" ? "tree_row" : Tag("highway") is string road && Tag("area") != "yes" ? road.Replace("_link","") :
+            var line = Tag("natural") == "tree_row" ? "tree_row" : Tag("highway") is string road && Tag("area") != "yes" && area != "bridge" ? road.Replace("_link","") :
                 Tag("waterway") is "stream" or "river" or "canal" or "ditch" ? "stream" :
                 tunnel && Tag("railway") == "subway" ? "subway_tunnel" : null;
             if (line == "path" && Tag("bicycle") == "designated") line = "cycleway";
