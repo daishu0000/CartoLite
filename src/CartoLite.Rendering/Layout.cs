@@ -130,7 +130,7 @@ public sealed partial class Renderer
         {
             if (!fonts.TryGetValue((face,size),out var font))
                 fonts[(face,size)] = font = new SKFont(face,size) {
-                    Subpixel = true, LinearMetrics = true, Hinting = SKFontHinting.Slight
+                    Subpixel = true, LinearMetrics = true, Hinting = SKFontHinting.None, Edging = SKFontEdging.Antialias
                 };
             return font;
         }
@@ -205,10 +205,11 @@ public sealed partial class Renderer
                 }
                 y += step;
             }
-            TryDraw(text,positions,SKColor.Parse(style.Ink),new SKColor(255,255,255,153),lines.Count,padding: style.BusStop ? 0 : 1.5f);
+            TryDraw(text,positions,SKColor.Parse(style.Ink),new SKColor(255,255,255,153),lines.Count,padding: style.BusStop ? 0 : 1.5f,
+                opacity: style.BusStop ? (byte)205 : style.Size <= 11 && !style.Bold ? (byte)220 : (byte)255);
         }
 
-        public bool TryDraw(string text, List<Positioned> run, SKColor ink, SKColor halo, int lines, float repeat = 0, float padding = 1.5f)
+        public bool TryDraw(string text, List<Positioned> run, SKColor ink, SKColor halo, int lines, float repeat = 0, float padding = 1.5f, byte opacity = 255)
         {
             float size = run[0].Glyph.Font.Size;
             var bounds = new SKRect(float.MaxValue,float.MaxValue,float.MinValue,float.MinValue);
@@ -229,11 +230,13 @@ public sealed partial class Renderer
                 if (other.Text == text && double.Hypot(bounds.MidX-other.Bounds.MidX,
                     bounds.MidY-other.Bounds.MidY) < repeat) return false;
             }
+            // Small point labels rasterize darker than Carto. Keep road ink and halos at full strength.
+            var fill = ink.WithAlpha((byte)((ink.Alpha*opacity+127)/255));
             // Paint every outline first so adjoining halos never obscure a glyph.
             foreach (var pass in new[]{SKPaintStyle.Stroke,SKPaintStyle.Fill})
             {
                 paint.Style = pass;
-                paint.Color = pass == SKPaintStyle.Stroke ? halo : ink;
+                paint.Color = pass == SKPaintStyle.Stroke ? halo : fill;
                 foreach (var p in run)
                 {
                     canvas.Save();
