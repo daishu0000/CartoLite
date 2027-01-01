@@ -74,7 +74,7 @@ public class M2Tests
         Assert.Contains(all,f => f.Kind=="path");
         var building = Assert.Single(all,f => f.FromRelation);
         Assert.Single(building.Holes);
-        Assert.Equal("教学楼",building.Name);
+        Assert.Equal("School",building.Name);
         var anchor = building.Anchor!.Value.Degrees();
         Assert.True(anchor.X < .001 || anchor.X > .003 || anchor.Y < .001 || anchor.Y > .003);
         var renderer = new Renderer();
@@ -82,7 +82,20 @@ public class M2Tests
         Assert.Equal(SKColor.Parse("#f2efe9"),frame.GetPixel(256,256));
         Assert.Equal(SKColor.Parse("#d9d0c9"),frame.GetPixel(115,256));
         using var labeled = renderer.Render(map,Camera);
-        Assert.Equal("教学楼",Assert.Single(renderer.Labels).Text);
+        Assert.Equal("School",Assert.Single(renderer.Labels).Text);
+    }
+
+    [Theory]
+    [InlineData("銀座駅","银座站","銀座駅")]
+    [InlineData(null,"银座站","银座站")]
+    [InlineData(" ","银座站","银座站")]
+    [InlineData("銀座駅",null,"銀座駅")]
+    public void NamePrefersLocalNameOverChinese(string? name,string? chinese,string expected)
+    {
+        var tags = new Dictionary<string,string>();
+        if (name != null) tags["name"] = name;
+        if (chinese != null) tags["name:zh"] = chinese;
+        Assert.Equal(expected,new Feature(1,"point",0,[new(0,0)],tags).Name);
     }
 
     [Fact]
