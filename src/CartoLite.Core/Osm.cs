@@ -167,7 +167,8 @@ public static partial class Osm
                 Tag("highway") is string road and not ("platform" or "corridor" or "elevator") &&
                 Tag("area") != "yes" && area != "bridge" ? road.Replace("_link","") :
                 Tag("waterway") is "stream" or "river" or "canal" or "ditch" or "drain" ? "stream" : null;
-            if (line == "construction" && Tag("construction") == "pedestrian") line = "pedestrian_construction";
+            if (line == "construction")
+                line = Tag("construction") == "pedestrian" ? "pedestrian_construction" : "road_construction";
             var infrastructure = InfrastructureLine(t,area,consumed,way.Id);
             if (line == "path" && Tag("bicycle") == "designated") line = "cycleway";
             int layer = int.TryParse(Tag("layer"), out var l) ? l :

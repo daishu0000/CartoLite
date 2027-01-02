@@ -41,6 +41,26 @@ public class LandcoverTests
     }
 
     [Fact]
+    public void RoadConstructionDoesNotFillTheAreaBetweenItsEndpoints()
+    {
+        var map = Parse("""
+            <node id="1" lon="-.001" lat="-.001"/><node id="2" lon="-.001" lat=".001"/>
+            <node id="3" lon=".001" lat=".001"/>
+            <way id="42"><nd ref="1"/><nd ref="2"/><nd ref="3"/>
+              <tag k="highway" v="construction"/><tag k="construction" v="primary"/>
+              <tag k="tunnel" v="yes"/>
+            </way>
+            """);
+        var renderer = new Renderer();
+        var background = SKColor.Parse("#f2efe9");
+        using var land = renderer.Render(map,Camera,layers: Layers.Land,attribution: false);
+        Assert.All(land.Pixels,pixel => Assert.Equal(background,pixel));
+        using var roads = renderer.Render(map,Camera,layers: Layers.Roads,attribution: false);
+        Assert.Contains(roads.Pixels,pixel => pixel != background);
+        Assert.Equal(background,roads.GetPixel(145,145));
+    }
+
+    [Fact]
     public void CemeteryFillKeepsExistingNatureReserveLabel()
     {
         var map = Area("landuse","cemetery","<tag k='leisure' v='nature_reserve'/><tag k='name' v='Abney Park'/>");
