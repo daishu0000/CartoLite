@@ -37,6 +37,31 @@ public class TypographyTests
     }
 
     [Fact]
+    public void RailwayStationLabelTakesPriorityOverTramStopAndHalt()
+    {
+        var map = Parse("""
+            <node id="1" lon="0" lat="0"><tag k="railway" v="tram_stop"/><tag k="name" v="Tram Stop"/></node>
+            <node id="2" lon="0" lat="0"><tag k="railway" v="halt"/><tag k="name" v="Rail Halt"/></node>
+            <node id="3" lon="0" lat="0"><tag k="railway" v="station"/><tag k="name" v="Rail Station"/></node>
+            """);
+        var renderer = new Renderer();
+        using var tile = renderer.Render(map,Camera with { Zoom=16 });
+        Assert.Equal("Rail Station",Assert.Single(renderer.Labels).Text);
+    }
+
+    [Fact]
+    public void GermanTramStopNameWrapsWithoutSplittingStrasse()
+    {
+        var map = Parse("""
+            <node id="1" lon="0" lat="0"><tag k="railway" v="tram_stop"/>
+              <tag k="name" v="S+U Alexanderplatz/Dircksenstraße"/></node>
+            """);
+        var renderer = new Renderer();
+        using var tile = renderer.Render(map,Camera with { Zoom=16 });
+        Assert.Equal(2,Assert.Single(renderer.Labels).Lines);
+    }
+
+    [Fact]
     public void ReversedRoadReadsInSameDirection()
     {
         const string line = """

@@ -88,13 +88,21 @@ public sealed partial class Renderer
             .OrderBy(f => f.Id).ThenBy(f => f.Points[0].X).ThenBy(f => f.Points[0].Y).ToArray();
         using var layout = new Layout(canvas,bitmap,view,credit);
         bool showLabels = layers.HasFlag(Layers.Labels);
-        if (showLabels && view.Zoom >= 16)
+        static int StationOrder(Feature f) => f.Tags.GetValueOrDefault("railway") switch
         {
-            // Carto's stations layer places stop labels before the dense amenity markers.
-            foreach (var stop in features.Where(f => f.Anchor.HasValue && f.Tags.GetValueOrDefault("railway") == "tram_stop" &&
-                !string.IsNullOrWhiteSpace(f.Name)))
+            "station" => 0,
+            "halt" or "tram_stop" => 1,
+            _ => 2
+        };
+        var named = features.Where(f => f.Kind != "poi_line" && f.Anchor.HasValue && !string.IsNullOrWhiteSpace(f.Name));
+        double screenArea = view.Scale * view.Scale;
+        if (showLabels)
+        {
+            // Carto gives railway stations first choice of space in the stations layer.
+            foreach (var stop in named.Where(f => StationOrder(f) < 2)
+                .OrderBy(StationOrder).ThenByDescending(f => f.WorldArea))
             {
-                if (PointStyle(stop,view.Zoom,0) is TypeStyle style)
+                if (PointStyle(stop,view.Zoom,stop.WorldArea*screenArea) is TypeStyle style)
                     layout.Place(stop.Name!.Trim(),view.Screen(stop.Anchor!.Value),style);
             }
         }
@@ -102,9 +110,8 @@ public sealed partial class Renderer
         if (!showLabels) return;
         DrawRoadNames(layout,features,view);
         DrawRailwayNames(layout,features,view);
-        var candidates = features.Where(f => f.Kind != "poi_line" && f.Anchor.HasValue && !string.IsNullOrWhiteSpace(f.Name) &&
-            f.Tags.GetValueOrDefault("railway") != "tram_stop")
-            .Select(f => (Feature:f, Style:PointStyle(f,view.Zoom,f.WorldArea*view.Scale*view.Scale)))
+        var candidates = named.Where(f => StationOrder(f) == 2)
+            .Select(f => (Feature:f, Style:PointStyle(f,view.Zoom,f.WorldArea*screenArea)))
             .Where(a => a.Style != null).OrderBy(a => a.Style!.Rank).ThenByDescending(a => a.Feature.WorldArea);
         foreach (var (feature,style) in candidates)
             layout.Place(feature.Name!.Trim(),view.Screen(feature.Anchor!.Value),style!);

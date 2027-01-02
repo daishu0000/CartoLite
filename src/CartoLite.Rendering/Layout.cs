@@ -155,7 +155,9 @@ public sealed partial class Renderer
         // and closing punctuation together, preferring balanced lines over orphans.
         static List<List<Glyph>> Wrap(List<Glyph> glyphs, int width, bool compact)
         {
-            static bool Word(string s) => char.IsAsciiLetterOrDigit(s[0]);
+            static bool Word(string s) => CharUnicodeInfo.GetUnicodeCategory(s,0) is
+                UnicodeCategory.UppercaseLetter or UnicodeCategory.LowercaseLetter or
+                UnicodeCategory.TitlecaseLetter or UnicodeCategory.DecimalDigitNumber;
             var lines = new List<List<Glyph>>();
             float remaining = glyphs.Sum(g => g.Width);
             int start = 0;
@@ -172,7 +174,7 @@ public sealed partial class Renderer
                     if (end == glyphs.Count || (!fixedWrap && count == 1)) continue;
                     var prev = glyphs[end-1].Text;
                     var next = glyphs[end].Text;
-                    if ((Word(prev) && Word(next)) || "（【《(".Contains(prev) || "，。】》）)、".Contains(next)) continue;
+                    if ((Word(prev) && Word(next)) || "（【《(".Contains(prev) || "，。】》）)、/".Contains(next)) continue;
                     if (fixedWrap ? used > width+.01f : used >= target - .45f*glyphs[end].Width) break;
                 } while (end < glyphs.Count);
                 var line = glyphs.GetRange(start,end-start);
