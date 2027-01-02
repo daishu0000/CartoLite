@@ -110,6 +110,7 @@ public sealed partial class Renderer
                     case "tourism" when value == "information" && Tag("information") == null: continue;
                     case "man_made" when Tag("location") is "roof" or "rooftop": continue;
                     case "natural" when f.WorldArea > 0 && value is ("peak" or "saddle" or "volcano" or "cave_entrance"): continue;
+                    case "highway" when value == "elevator" && f.Kind != "point": continue;
                     case "amenity" when value == "parking" && Tag("parking") == "underground": continue;
                     case "amenity" when value == "parking_entrance" && (Restricted(Tag("access")) || f.WorldArea > 0): continue;
                     case "amenity" when value == "waste_disposal" && f.WorldArea == 0: continue;

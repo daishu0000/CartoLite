@@ -45,6 +45,30 @@ public sealed partial class Renderer
         if (f.Kind == "railway_land") return null;
         if (Tag("amenity") == "fountain")
             return z >= 17 ? new(3,10,3,"#576ddf",z >= 18 ? 10 : 4,LineSpacing: -1.5f) : null;
+        if (Tag("amenity") == "toilets") return null;
+        if (Tag("tourism") == "information")
+        {
+            var information = Tag("information");
+            return information switch
+            {
+                "office" when z >= 17 => new(3,10,3,"#734a08",11,LineSpacing: -1.5f),
+                "audioguide" or "guidepost" or "map" or "tactile_map" or "terminal" when z >= 19 =>
+                    new(3,10,3,"#000000",11,LineSpacing: -1.5f),
+                _ => null
+            };
+        }
+        if (Tag("historic") == "memorial")
+        {
+            int minimum = Tag("memorial") switch
+            {
+                "bust" or "stele" or "stone" => 18,
+                "blue_plaque" or "plaque" => 19,
+                _ => 17
+            };
+            return z >= minimum ? new(3,10,3,"#734a08",11,LineSpacing: -1.5f) : null;
+        }
+        if (Tag("historic") == "monument")
+            return z >= 16 ? new(3,10,3,"#734a08",11,LineSpacing: -1.5f) : null;
         if (PoiText(f) is PoiLabel rule)
         {
             if (z < rule.Zoom) return null;

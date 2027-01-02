@@ -36,7 +36,7 @@ public sealed partial class Renderer
             case "library": case "cinema": case "police": case "townhall":
                 return new(amenity,17,brown,2);
             case "parcel_locker": return new(amenity,19,brown,3);
-            case "bank": case "post_office": case "community_centre": case "toilets":
+            case "bank": case "post_office": case "community_centre":
                 return new(amenity,17,brown,3);
             case "bicycle_rental": case "charging_station": case "bus_station": case "fuel":
                 return new(amenity,17,transit,2);
@@ -59,7 +59,7 @@ public sealed partial class Renderer
         var candidates = features.Where(f => f.Anchor.HasValue)
             .SelectMany(f => CartoPoi.At(f,view).Select(marker => (Feature:f, marker.Marker, marker.Priority,
                 Preference:PoiText(f)?.Priority ?? 3)))
-            .OrderBy(c => c.Priority).ThenBy(c => c.Preference).ThenByDescending(c => c.Feature.WorldArea);
+            .OrderBy(c => c.Priority).ThenByDescending(c => c.Feature.WorldArea).ThenBy(c => c.Preference);
         foreach (var (feature,marker,_,_) in candidates)
         {
             var p = view.Screen(feature.Anchor!.Value);

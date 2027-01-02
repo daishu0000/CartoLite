@@ -73,12 +73,47 @@ public class PoiTests
         var map = Parse("""
             <node id="1" lat="0" lon="0"><tag k="highway" v="elevator"/></node>
             <node id="2" lat=".0001" lon=".0001"/>
+            <node id="4" lat=".0002" lon=".0002"/>
+            <node id="5" lat=".0003" lon=".0002"/>
+            <node id="6" lat=".0003" lon=".0003"/>
             <way id="3"><nd ref="1"/><nd ref="2"/><tag k="highway" v="elevator"/></way>
+            <way id="7"><nd ref="4"/><nd ref="5"/><nd ref="6"/><nd ref="4"/>
+              <tag k="highway" v="elevator"/><tag k="area" v="yes"/></way>
             """);
         Assert.DoesNotContain(map.Query(new(0,0),new(1,1)),f => f.Id == 3);
         var renderer = new Renderer();
         using var actual = renderer.Render(map,Camera(18),layers: Layers.Poi);
-        Assert.Equal("elevator",Assert.Single(renderer.Icons).Symbol);
+        var icon = Assert.Single(renderer.Icons);
+        Assert.Equal("elevator",icon.Symbol);
+        Assert.Equal(1,icon.Id);
+    }
+
+    [Theory]
+    [InlineData("<tag k='tourism' v='information'/><tag k='information' v='office'/>",17)]
+    [InlineData("<tag k='tourism' v='information'/><tag k='information' v='map'/>",19)]
+    [InlineData("<tag k='historic' v='monument'/>",16)]
+    [InlineData("<tag k='historic' v='memorial'/><tag k='memorial' v='bust'/>",18)]
+    [InlineData("<tag k='historic' v='memorial'/><tag k='memorial' v='plaque'/>",19)]
+    public void UsesCartoTextThresholds(string tags,int zoom)
+    {
+        var map = Parse($"""<node id="1" lat="0" lon="0"><tag k="name" v="Test POI"/>{tags}</node>""");
+        var renderer = new Renderer();
+        using var early = renderer.Render(map,Camera(zoom-1),layers: Layers.Labels);
+        Assert.Empty(renderer.Labels);
+        using var actual = renderer.Render(map,Camera(zoom),layers: Layers.Labels);
+        Assert.Equal("Test POI",Assert.Single(renderer.Labels).Text);
+    }
+
+    [Fact]
+    public void ToiletsKeepTheirIconWithoutANameLabel()
+    {
+        var map = Parse("""
+            <node id="1" lat="0" lon="0"><tag k="name" v="Restroom"/><tag k="amenity" v="toilets"/></node>
+            """);
+        var renderer = new Renderer();
+        using var actual = renderer.Render(map,Camera(19),layers: Layers.Poi | Layers.Labels);
+        Assert.Equal("toilets",Assert.Single(renderer.Icons).Symbol);
+        Assert.Empty(renderer.Labels);
     }
 
     [Fact]
