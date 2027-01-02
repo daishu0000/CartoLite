@@ -201,11 +201,17 @@ public class WalkingTests
     [InlineData("unclassified",19,"",17)]
     [InlineData("primary",17,"",18)]
     [InlineData("primary_link",17,"",12)]
+    [InlineData("primary_link",14,"",4)]
+    [InlineData("tertiary_link",15,"",7)]
+    [InlineData("secondary_link",16,"",7)]
     [InlineData("motorway",22,"",33)]
     [InlineData("service",17,"",7)]
     [InlineData("service",15,"driveway",0)]
     [InlineData("service",16,"parking_aisle",2)]
     [InlineData("service",20,"drive-through",8.5)]
+    [InlineData("yes",13,"",0)]
+    [InlineData("yes",14,"",2)]
+    [InlineData("yes",16,"",3.5)]
     public void StreetOuterWidth(string kind,int z,string service,double expected)
     {
         var xml = $"""

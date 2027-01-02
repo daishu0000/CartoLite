@@ -6,6 +6,7 @@
     { "kind":"campus", "fill":"#ffffe5" },
     { "kind":"retail", "fill":"#ffd6d1", "minZoom":13 },
     { "kind":"commercial", "fill":"#f2dad9", "minZoom":13 },
+    { "kind":"industrial", "fill":"#ebdbe8", "minZoom":13 },
     { "kind":"construction", "fill":"#c7c7b4", "minZoom":10 },
     { "kind":"railway_land", "fill":"#ebdbe8", "minZoom":10 },
     { "kind":"farmland", "fill":"#eef0d5", "minZoom":5 },

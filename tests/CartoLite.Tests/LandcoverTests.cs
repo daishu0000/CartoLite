@@ -38,6 +38,18 @@ public class LandcoverTests
         Assert.Equal(SKColor.Parse("#f2efe9"),hidden.GetPixel(60,60));
     }
 
+    [Fact]
+    public void IndustrialFillUsesLandLayerWithoutAddingText()
+    {
+        var map = Area("landuse","industrial","<tag k='name' v='Industrial estate'/>");
+        var renderer = new Renderer();
+        using var frame = renderer.Render(map,Camera with { Zoom = 14 },layers: Layers.Land | Layers.Labels,attribution: false);
+        Assert.Equal(SKColor.Parse("#ebdbe8"),frame.GetPixel(160,160));
+        Assert.Empty(renderer.Labels);
+        using var hidden = renderer.Render(map,Camera with { Zoom = 12 },layers: Layers.Land,attribution: false);
+        Assert.Equal(SKColor.Parse("#f2efe9"),hidden.GetPixel(160,160));
+    }
+
     [Theory]
     [InlineData("needleleaved")]
     [InlineData("broadleaved")]

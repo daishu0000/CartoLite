@@ -21,7 +21,7 @@ public static partial class Osm
         if (Tag("natural") is "scrub" or "heath") return Tag("natural");
         if (Tag("natural") == "grassland" || Tag("landuse") is "grass" or "meadow" or "village_green") return "grass";
         if (Tag("landuse") is "orchard" or "vineyard" or "plant_nursery" or "allotments" or "farmland"
-            or "commercial" or "retail" or "construction") return Tag("landuse");
+            or "commercial" or "retail" or "industrial" or "construction") return Tag("landuse");
         if (Tag("leisure") == "park") return "green";
         if (Tag("leisure") == "garden") return "garden";
         if (Tag("leisure") == "playground") return "playground";

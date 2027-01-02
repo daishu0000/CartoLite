@@ -28,9 +28,9 @@ public sealed partial class Renderer
         ["minor-service"] = (16,[2,3.5,4.75,5.5,8.5])
     };
 
-    static RoadStroke StreetStyle(Feature f, Brush b, int z)
+    static RoadStroke StreetStyle(Feature f, Brush b, int z, string kind)
     {
-        string kind = f.Kind;
+        string casingKind = kind;
         string? highway = f.Tags.GetValueOrDefault("highway");
         if (highway != null && highway.EndsWith("_link",StringComparison.Ordinal) && Streets.ContainsKey(highway))
         {
@@ -47,8 +47,8 @@ public sealed partial class Renderer
             return new(b.Fill,outer,null,0);
 
         bool bridge = f.IsBridge && !f.IsTunnel;
-        bool major = kind is "motorway" or "trunk" or "primary";
-        double border = (bridge,major,kind) switch
+        bool major = casingKind is "motorway" or "trunk" or "primary";
+        double border = (bridge,major,casingKind) switch
         {
             (true,true,_) or (true,_, "secondary") when z >= 13 =>
                 z switch { 13 => .5, 14 => .6, 15 or 16 => .75, _ => 1 },

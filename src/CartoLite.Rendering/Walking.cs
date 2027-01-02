@@ -13,9 +13,9 @@ public sealed partial class Renderer
 
     // Carto roads.mss: pedestrian is a street, footway/path are dashed, and
     // steps need butt caps so adjacent treads remain visibly separated.
-    static RoadStroke LineStyle(Feature f, Brush b, double zoom, double scale)
+    static RoadStroke LineStyle(Feature f, Brush b, double zoom)
     {
-        var stroke = GroundLineStyle(f,b,zoom,scale);
+        var stroke = GroundLineStyle(f,b,zoom);
         if (f.Kind == "pedestrian_construction") return stroke;
         if (!f.IsTunnel || stroke.Width == 0) return stroke;
         if (f.Kind is "cycleway" or "footway" or "path" or "steps" or "bridleway" or "track")
@@ -48,7 +48,7 @@ public sealed partial class Renderer
         return SKColor.FromHsl(hue,saturation,Math.Clamp(lightness+shift,0,100),fill.Alpha);
     }
 
-    static RoadStroke GroundLineStyle(Feature f, Brush b, double zoom, double scale)
+    static RoadStroke GroundLineStyle(Feature f, Brush b, double zoom)
     {
         if (f.Kind == "pedestrian_construction")
         {
@@ -62,7 +62,7 @@ public sealed partial class Renderer
             return new(b.Fill,dashWidth,null,0,zoom < 16 ? [6,4] : [8,6],SKStrokeCap.Butt,
                 Underlay: b.Edge,UnderlayWidth: baseWidth);
         }
-        if (Streets.ContainsKey(f.Kind)) return StreetStyle(f,b,(int)zoom);
+        if (Streets.ContainsKey(f.Kind)) return StreetStyle(f,b,(int)zoom,f.Kind);
         if (f.Kind is "track" or "bridleway")
         {
             if (zoom < 13 || (zoom < 15 && f.Tags.GetValueOrDefault("access") is ("no" or "private"))) return default;
@@ -75,7 +75,7 @@ public sealed partial class Renderer
         }
         bool cycleway = f.Kind == "cycleway";
         if (!cycleway && f.Kind is not ("footway" or "path" or "steps"))
-            return new(b.Fill,Math.Max(.7,b.Width*scale),b.Edge,.8);
+            return StreetStyle(f,b,(int)zoom,"road");
 
         var access = f.Tags.GetValueOrDefault(cycleway ? "bicycle" : "foot");
         if (access is null or "unknown") access = f.Tags.GetValueOrDefault("access");

@@ -165,7 +165,7 @@ public sealed partial class Renderer
                 if (road || transportLine)
                 {
                     roads.Add((f.Layer,f.IsTunnel ? -1 : f.IsBridge ? 1 : 0,path,
-                        road ? LineStyle(f,b,v.Zoom,scale) : default,transportLine ? f : null));
+                        road ? LineStyle(f,b,v.Zoom) : default,transportLine ? f : null));
                     continue;
                 }
                 using (path)
