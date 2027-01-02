@@ -37,6 +37,7 @@
     { "kind":"cycleway", "fill":"#0000ff", "edge":"#ffffff", "width":0.9, "minZoom":13 },
     { "kind":"service", "fill":"#ffffff", "edge":"#cccccc", "width":4 },
     { "kind":"pedestrian", "fill":"#dddde8", "edge":"#999999", "width":10.4, "minZoom":14 },
+    { "kind":"pedestrian_construction", "fill":"#dddde8", "edge":"#aaaaaa", "width":8, "minZoom":14 },
     { "kind":"residential|unclassified|living_street", "fill":"#ffffff", "edge":"#bbbbbb", "width":7 },
     { "kind":"tertiary", "fill":"#ffffff", "edge":"#999999", "width":10 },
     { "kind":"secondary", "fill":"#f7fabf", "edge":"#707d05", "width":12 },

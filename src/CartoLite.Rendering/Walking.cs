@@ -9,13 +9,14 @@ public sealed partial class Renderer
 
     readonly record struct RoadStroke(SKColor Fill, double Width, SKColor? Edge, double Border,
         float[]? Pattern = null, SKStrokeCap Cap = SKStrokeCap.Round,
-        RoadCasing Casing = RoadCasing.None);
+        RoadCasing Casing = RoadCasing.None, SKColor? Underlay = null, double UnderlayWidth = 0);
 
     // Carto roads.mss: pedestrian is a street, footway/path are dashed, and
     // steps need butt caps so adjacent treads remain visibly separated.
     static RoadStroke LineStyle(Feature f, Brush b, double zoom, double scale)
     {
         var stroke = GroundLineStyle(f,b,zoom,scale);
+        if (f.Kind == "pedestrian_construction") return stroke;
         if (!f.IsTunnel || stroke.Width == 0) return stroke;
         if (f.Kind is "cycleway" or "footway" or "path" or "steps" or "bridleway" or "track")
         {
@@ -50,6 +51,18 @@ public sealed partial class Renderer
 
     static RoadStroke GroundLineStyle(Feature f, Brush b, double zoom, double scale)
     {
+        if (f.Kind == "pedestrian_construction")
+        {
+            var (baseWidth, dashWidth) = zoom switch
+            {
+                < 15 => (3d,2d),
+                < 16 => (5d,3.8d),
+                < 17 => (6d,4.8d),
+                _ => (b.Width,7d)
+            };
+            return new(b.Fill,dashWidth,null,0,zoom < 16 ? [6,4] : [8,6],SKStrokeCap.Butt,
+                Underlay: b.Edge,UnderlayWidth: baseWidth);
+        }
         if (Streets.ContainsKey(f.Kind)) return StreetStyle(f,b,(int)zoom);
         if (f.Kind is "track" or "bridleway")
         {

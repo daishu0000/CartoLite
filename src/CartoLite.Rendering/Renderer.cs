@@ -218,9 +218,10 @@ public sealed partial class Renderer
                 foreach (var (_,_,path,b,_) in group)
                 {
                     if (b.Width <= 0) continue;
+                    paint.StrokeCap = b.Cap;
+                    if (b.Underlay is SKColor underlay) Stroke(path,underlay,b.UnderlayWidth);
                     using var effect = b.Pattern == null ? null : SKPathEffect.CreateDash(b.Pattern,0);
                     paint.PathEffect = effect;
-                    paint.StrokeCap = b.Cap;
                     Stroke(path,b.Fill,b.Width);
                     paint.PathEffect = null;
                     paint.StrokeCap = SKStrokeCap.Round;

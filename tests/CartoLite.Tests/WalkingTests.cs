@@ -61,6 +61,20 @@ public class WalkingTests
     public void HiddenBeforeZoom14() => Assert.DoesNotContain(true,Scan("footway","",13));
 
     [Fact]
+    public void ConstructionPedestrianUsesCartoDashLengths()
+    {
+        const string pedestrian = """<tag k="construction" v="pedestrian"/>""";
+        Assert.DoesNotContain(true,Scan("construction","",13,pedestrian));
+        foreach (var (zoom,period) in new[] { (15,10), (16,14), (18,14) })
+        {
+            var pixels = Scan("construction","",zoom,pedestrian)[64..192];
+            Assert.Contains(true,pixels);
+            Assert.Contains(false,pixels);
+            Assert.Equal(pixels[..^period],pixels[period..]);
+        }
+    }
+
+    [Fact]
     public void CyclewayVisibilityUsesBicycleAccess()
     {
         const string denied = """<tag k="bicycle" v="no"/>""";
