@@ -2,16 +2,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="CartoLite.Desktop.MainWindow"
         Title="CartoLite" Width="1120" Height="680" MinWidth="720" MinHeight="480">
-  <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,300">
-    <Border Grid.ColumnSpan="2" Padding="16,10" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+  <Grid RowDefinitions="Auto,*,Auto,Auto">
+    <Border Padding="16,10" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
       <DockPanel>
         <TextBlock x:Name="ZoomLabel" DockPanel.Dock="Right" VerticalAlignment="Center" />
         <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button x:Name="OpenButton" Content="打开 .osm" Click="OpenFile" />
-          <Button x:Name="DownloadButton" Content="在线下载" Click="DownloadRegion" />
-          <Button x:Name="BrowseButton" Content="查看瓦片" Click="BrowseTiles" />
-          <Button x:Name="FitButton" Content="适应地图" Click="FitMap" IsEnabled="False" />
-          <ToggleButton x:Name="SelectButton" Content="框选范围" Click="ChangeMode" IsEnabled="False" />
+          <Button x:Name="DownloadButton" Content="下载" Click="DownloadRegion" Classes="accent" />
+          <Button x:Name="BrowseButton" Content="查看" Click="BrowseTiles" />
+          <Button x:Name="LocationButton" Content="打开瓦片位置" Click="OpenTileLocation" IsEnabled="False" />
           <TextBlock x:Name="FileLabel" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </StackPanel>
       </DockPanel>
@@ -24,37 +22,46 @@
         <Border x:Name="SelectionShape" BorderBrush="#116CA7" BorderThickness="2"
                 Background="#33116CA7" IsVisible="False" />
       </Canvas>
-      <TextBlock x:Name="EmptyHint" Text="打开 .osm 或在线下载地图"
+      <TextBlock x:Name="EmptyHint" Text="点击「下载」，在地图上框选要下载的区域。"
                  Foreground="#374D59" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
     </Grid>
-    <ScrollViewer Grid.Row="1" Grid.Column="1">
-      <StackPanel x:Name="TilePanel" Margin="18" Spacing="12" IsEnabled="False">
-        <TextBlock Text="生成栅格瓦片" FontSize="20" FontWeight="SemiBold" />
-        <TextBlock x:Name="RangeLabel" Text="范围：整个地图" TextWrapping="Wrap" />
-        <Button x:Name="ClearButton" Content="清除选区" Click="ClearSelection" IsEnabled="False" />
-        <Grid ColumnDefinitions="*,12,*">
-          <StackPanel Spacing="4">
-            <TextBlock Text="最小缩放级别" />
-            <NumericUpDown x:Name="MinZoom" Minimum="0" Maximum="18" Value="14" FormatString="0" />
+    <Expander Grid.Row="2" Header="更多设置" HorizontalAlignment="Stretch">
+      <ScrollViewer MaxHeight="260">
+        <StackPanel Margin="12" Spacing="8">
+          <WrapPanel>
+            <Button x:Name="OpenButton" Content="打开 .osm" Click="OpenFile" Margin="0,0,8,0" />
+            <Button Content="打开其他瓦片目录" Click="BrowseOtherTiles" Margin="0,0,8,0" />
+            <Button x:Name="FitButton" Content="适应地图" Click="FitMap" IsEnabled="False" Margin="0,0,8,0" />
+            <Button x:Name="SelectButton" Content="显示选框" Click="ToggleOutline" IsEnabled="False" />
+          </WrapPanel>
+          <StackPanel x:Name="TilePanel" Spacing="8" IsEnabled="False" MaxWidth="540" HorizontalAlignment="Left">
+            <TextBlock x:Name="RangeLabel" Text="范围：整个地图" TextWrapping="Wrap" />
+            <Button x:Name="ClearButton" Content="清除选区" Click="ClearSelection" IsEnabled="False" />
+            <Grid ColumnDefinitions="*,12,*">
+              <StackPanel Spacing="4">
+                <TextBlock Text="最小缩放级别" />
+                <NumericUpDown x:Name="MinZoom" Minimum="0" Maximum="18" Value="14" FormatString="0" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Spacing="4">
+                <TextBlock Text="最大缩放级别" />
+                <NumericUpDown x:Name="MaxZoom" Minimum="0" Maximum="18" Value="18" FormatString="0" />
+              </StackPanel>
+            </Grid>
+            <TextBlock x:Name="EstimateLabel" TextWrapping="Wrap" />
+            <TextBlock Text="输出目录" />
+            <Grid ColumnDefinitions="*,6,Auto">
+              <TextBox x:Name="OutputPath" Watermark="选择或输入目录" AutomationProperties.Name="输出目录" />
+              <Button Grid.Column="2" Content="选择…" Click="PickFolder" />
+            </Grid>
+            <CheckBox x:Name="ResumeBox" Content="续跑（跳过已有瓦片）" />
+            <Button x:Name="GenerateButton" Content="生成 XYZ 瓦片" Click="GenerateTiles" IsEnabled="False" />
           </StackPanel>
-          <StackPanel Grid.Column="2" Spacing="4">
-            <TextBlock Text="最大缩放级别" />
-            <NumericUpDown x:Name="MaxZoom" Minimum="0" Maximum="18" Value="16" FormatString="0" />
-          </StackPanel>
-        </Grid>
-        <TextBlock x:Name="EstimateLabel" TextWrapping="Wrap" />
-        <TextBlock Text="输出目录" />
-        <Grid ColumnDefinitions="*,6,Auto">
-          <TextBox x:Name="OutputPath" Watermark="选择或输入目录" AutomationProperties.Name="输出目录" />
-          <Button Grid.Column="2" Content="选择…" Click="PickFolder" />
-        </Grid>
-        <CheckBox x:Name="ResumeBox" Content="续跑（跳过已有瓦片）" />
-        <Button x:Name="GenerateButton" Content="生成 XYZ 瓦片" Click="GenerateTiles" IsEnabled="False" />
-      </StackPanel>
-    </ScrollViewer>
-    <Border Grid.Row="2" Grid.ColumnSpan="2" Padding="16,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+        </StackPanel>
+      </ScrollViewer>
+    </Expander>
+    <Border Grid.Row="3" Padding="16,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
       <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-        <TextBlock x:Name="Status" Text="拖动平移，滚轮缩放。启用框选后拖动可指定生成范围。" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <TextBlock x:Name="Status" Text="下载后可直接查看瓦片或打开输出文件夹。" TextWrapping="Wrap" VerticalAlignment="Center" />
         <Button x:Name="CancelButton" Grid.Column="1" Content="取消" Click="CancelWork" IsVisible="False" />
         <ProgressBar x:Name="Progress" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,6,0,0" IsVisible="False" />
       </Grid>

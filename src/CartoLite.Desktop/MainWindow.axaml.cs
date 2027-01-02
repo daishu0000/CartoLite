@@ -13,7 +13,11 @@ namespace CartoLite.Desktop;
 
 public partial class MainWindow : Window
 {
+    const int DefaultMinZoom = 14;
+    string? tileLocation;
     static readonly HttpClient DownloadClient = OnlineMap.CreateClient();
+    readonly Cursor crosshair = new(StandardCursorType.Cross);
+    readonly Cursor panCursor = new(StandardCursorType.Hand);
     Map? map;
     View view;
     Box? selection;
@@ -22,9 +26,9 @@ public partial class MainWindow : Window
     CancellationTokenSource? operation;
     IPointer? pointer;
     Point dragStart;
-    Point dragEnd;
     Point last;
     bool selecting;
+    bool showSelection;
     bool renderQueued;
     bool closing;
 
@@ -33,6 +37,7 @@ public partial class MainWindow : Window
     public MainWindow(string? input)
     {
         InitializeComponent();
+        Surface.Cursor = crosshair;
         MinZoom.ValueChanged += (_, _) => UpdateEstimate();
         MaxZoom.ValueChanged += (_, _) => UpdateEstimate();
         OutputPath.TextChanged += (_, _) => UpdateEstimate();
@@ -41,6 +46,9 @@ public partial class MainWindow : Window
             closing = true;
             operation?.Cancel();
             Preview.Source = null;
+            Surface.Cursor = null;
+            crosshair.Dispose();
+            panCursor.Dispose();
             frame?.Dispose();
         };
         if (input is not null)
@@ -75,7 +83,7 @@ public partial class MainWindow : Window
             var loaded = await Osm.LoadAsync(path, null, current.Token);
             current.Token.ThrowIfCancellationRequested();
             DisplayMap(loaded, path);
-            Status.Text = $"已加载 {loaded.Count:N0} 个要素。拖动平移，滚轮缩放。";
+            Status.Text = $"已加载 {loaded.Count:N0} 个要素。左键框选，右键平移，滚轮缩放。";
         }
         catch (OperationCanceledException) { Status.Text = "已取消读取。"; }
         catch (Exception ex) { Status.Text = $"打开失败：{ex.Message}"; }
@@ -86,6 +94,7 @@ public partial class MainWindow : Window
     {
         map = data;
         selection = null;
+        showSelection = false;
         FileLabel.Text = Path.GetFileName(path);
         ToolTip.SetTip(FileLabel, path);
         EmptyHint.IsVisible = false;
@@ -103,10 +112,11 @@ public partial class MainWindow : Window
         var area = await dialog.ShowDialog<Region?>(this);
         if (area is not { } region || closing) return;
 
-        using var current = BeginOperation("正在向 Overpass 下载 OSM 数据…");
+        using var current = BeginOperation("正在下载地图…");
+        bool generating = false;
         var progress = new Progress<string>(message =>
         {
-            if (!closing && operation == current && !current.IsCancellationRequested)
+            if (!closing && !generating && operation == current && !current.IsCancellationRequested)
                 Status.Text = message;
         });
         try
@@ -117,30 +127,74 @@ public partial class MainWindow : Window
             current.Token.ThrowIfCancellationRequested();
             DisplayMap(result.Data, result.File);
             selection = region.Bounds;
+            showSelection = true;
             UpdateOutline();
-            Status.Text = "下载完成。选择输出目录后即可为下载范围生成瓦片。";
+
+            string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            if (string.IsNullOrEmpty(documents))
+                documents = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string output = Path.Combine(documents, "CartoLite", "Tiles", Path.GetFileNameWithoutExtension(result.File));
+            MinZoom.Value = DefaultMinZoom;
+            MaxZoom.Value = TileGenerator.MaximumZoom;
+            OutputPath.Text = output;
+            ResumeBox.IsChecked = false;
+            generating = true;
+            await WriteTiles(result.Data, output, DefaultMinZoom, TileGenerator.MaximumZoom, selection, false, current);
         }
         catch (OperationCanceledException)
         {
-            Status.Text = current.IsCancellationRequested ? "已取消下载。" : "下载超时，请缩小范围或稍后再试。";
+            if (generating) HandleGenerationCancellation();
+            else Status.Text = current.IsCancellationRequested ? "已取消下载。" : "下载超时，请缩小范围或稍后再试。";
         }
-        catch (Exception ex) { Status.Text = $"下载失败：{ex.Message}"; }
+        catch (Exception ex)
+        {
+            if (generating) HandleGenerationFailure(ex);
+            else Status.Text = $"下载失败：{ex.Message}";
+        }
         finally { EndOperation(); }
     }
 
     async void BrowseTiles(object? sender, RoutedEventArgs e)
     {
         if (operation is not null) return;
+        if (tileLocation is { } path && Directory.Exists(path)) await ShowTiles(path);
+        else await PickTilesToView();
+    }
+
+    async void BrowseOtherTiles(object? sender, RoutedEventArgs e)
+    {
+        if (operation is null) await PickTilesToView();
+    }
+
+    async Task PickTilesToView()
+    {
         try
         {
             var options = new FolderPickerOpenOptions { Title = "打开 XYZ 瓦片目录" };
-            if (OutputPath.Text is { } output && Directory.Exists(output))
-                options.SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(Path.GetFullPath(output));
+            if (tileLocation is { } output && Directory.Exists(output))
+                options.SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(output);
             var folders = await StorageProvider.OpenFolderPickerAsync(options);
-            if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } path && !closing)
+            if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } path && !closing && operation is null)
                 await ShowTiles(path);
         }
         catch (Exception ex) { Status.Text = $"打开瓦片失败：{ex.Message}"; }
+    }
+
+    async void OpenTileLocation(object? sender, RoutedEventArgs e)
+    {
+        if (tileLocation is not { } path || !Directory.Exists(path))
+        {
+            LocationButton.IsEnabled = false;
+            Status.Text = "瓦片目录不存在。";
+            return;
+        }
+
+        try
+        {
+            if (!await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(path)))
+                Status.Text = $"无法打开文件夹：{path}";
+        }
+        catch (Exception ex) { Status.Text = $"打开瓦片位置失败：{ex.Message}"; }
     }
 
     async Task ShowTiles(string path)
@@ -149,7 +203,11 @@ public partial class MainWindow : Window
         try
         {
             var tiles = await Task.Run(() => RasterTiles.Open(path, current.Token), current.Token);
-            if (!closing) new RasterWindow(tiles).Show(this);
+            if (!closing)
+            {
+                tileLocation = tiles.Root;
+                new RasterWindow(tiles).Show(this);
+            }
             Status.Text = "已打开离线瓦片。";
         }
         catch (OperationCanceledException) { Status.Text = "已取消读取瓦片。"; }
@@ -204,18 +262,24 @@ public partial class MainWindow : Window
         }, DispatcherPriority.Background);
     }
 
-    void ChangeMode(object? sender, RoutedEventArgs e)
+    void ToggleOutline(object? sender, RoutedEventArgs e)
     {
-        Surface.Cursor = SelectButton.IsChecked == true ? new Cursor(StandardCursorType.Cross) : Cursor.Default;
+        showSelection = !showSelection;
+        UpdateOutline();
+        UpdateEstimate();
     }
 
     void StartDrag(object? sender, PointerPressedEventArgs e)
     {
-        if (map is null || pointer is not null || !e.GetCurrentPoint(Surface).Properties.IsLeftButtonPressed) return;
-        selecting = SelectButton.IsChecked == true && operation is null;
-        dragStart = dragEnd = last = e.GetPosition(Surface);
+        if (map is null || pointer is not null || view.Width < 1) return;
+        var kind = e.GetCurrentPoint(Surface).Properties.PointerUpdateKind;
+        if (kind != PointerUpdateKind.RightButtonPressed &&
+            (kind != PointerUpdateKind.LeftButtonPressed || operation is not null)) return;
+        selecting = kind == PointerUpdateKind.LeftButtonPressed;
+        dragStart = last = e.GetPosition(Surface);
         pointer = e.Pointer;
         pointer.Capture(Surface);
+        Surface.Cursor = selecting ? crosshair : panCursor;
         e.Handled = true;
     }
 
@@ -225,8 +289,17 @@ public partial class MainWindow : Window
         var point = e.GetPosition(Surface);
         if (selecting)
         {
-            dragEnd = ClampToSurface(point);
+            var delta = point - dragStart;
+            if (delta.X * delta.X + delta.Y * delta.Y < 9) return;
+            var a = view.World(dragStart.X, dragStart.Y);
+            var b = view.World(Math.Clamp(point.X, 0, view.Width), Math.Clamp(point.Y, 0, view.Height));
+            var region = Region.Between(new(Math.Clamp(a.X, 0, 1), Math.Clamp(a.Y, 0, 1)),
+                new(Math.Clamp(b.X, 0, 1), Math.Clamp(b.Y, 0, 1)));
+            if (!region.Valid) return;
+            selection = region.Bounds;
+            showSelection = true;
             UpdateOutline();
+            UpdateEstimate();
         }
         else
         {
@@ -234,46 +307,28 @@ public partial class MainWindow : Window
             QueueRender();
         }
         last = point;
+        e.Handled = true;
     }
 
     void EndDrag(object? sender, PointerReleasedEventArgs e)
     {
-        if (e.Pointer != pointer) return;
-        if (selecting)
-        {
-            dragEnd = ClampToSurface(e.GetPosition(Surface));
-            if (Math.Abs(dragStart.X - dragEnd.X) >= 4 && Math.Abs(dragStart.Y - dragEnd.Y) >= 4)
-            {
-                var a = view.World(dragStart.X, dragStart.Y);
-                var b = view.World(dragEnd.X, dragEnd.Y);
-                var bounds = new Box(Math.Clamp(Math.Min(a.X, b.X), 0, 1), Math.Clamp(Math.Min(a.Y, b.Y), 0, 1),
-                    Math.Clamp(Math.Max(a.X, b.X), 0, 1), Math.Clamp(Math.Max(a.Y, b.Y), 0, 1));
-                if (bounds.Left < bounds.Right && bounds.Top < bounds.Bottom)
-                    selection = bounds;
-            }
-            SelectButton.IsChecked = false;
-            ChangeMode(null, e);
-            UpdateEstimate();
-        }
-        selecting = false;
-        pointer = null;
+        if (e.Pointer != pointer ||
+            e.InitialPressMouseButton != (selecting ? MouseButton.Left : MouseButton.Right)) return;
+        MoveDrag(sender, e);
         e.Pointer.Capture(null);
-        UpdateOutline();
+        e.Handled = true;
     }
 
     void LoseDrag(object? sender, PointerCaptureLostEventArgs e)
     {
         pointer = null;
         selecting = false;
-        UpdateOutline();
+        Surface.Cursor = crosshair;
     }
-
-    Point ClampToSurface(Point point) => new(Math.Clamp(point.X, 0, Surface.Bounds.Width),
-        Math.Clamp(point.Y, 0, Surface.Bounds.Height));
 
     void ZoomMap(object? sender, PointerWheelEventArgs e)
     {
-        if (map is null || selecting) return;
+        if (map is null || pointer is not null) return;
         var point = e.GetPosition(Surface);
         view = view.ZoomAt(point.X, point.Y, e.Delta.Y * .5);
         QueueRender();
@@ -283,37 +338,33 @@ public partial class MainWindow : Window
     void ClearSelection(object? sender, RoutedEventArgs e)
     {
         selection = null;
+        showSelection = false;
         UpdateOutline();
         UpdateEstimate();
     }
 
     void UpdateOutline()
     {
-        if (!selecting && selection is null)
+        if (!showSelection || selection is not { } bounds)
         {
             SelectionShape.IsVisible = false;
             return;
         }
 
-        Point a, b;
-        if (selecting)
-        {
-            a = dragStart;
-            b = dragEnd;
-        }
-        else
-        {
-            var bounds = selection!.Value;
-            var p = view.Screen(new(bounds.Left, bounds.Top));
-            var q = view.Screen(new(bounds.Right, bounds.Bottom));
-            a = new(p.X, p.Y);
-            b = new(q.X, q.Y);
-        }
-        Canvas.SetLeft(SelectionShape, Math.Min(a.X, b.X));
-        Canvas.SetTop(SelectionShape, Math.Min(a.Y, b.Y));
-        SelectionShape.Width = Math.Abs(a.X - b.X);
-        SelectionShape.Height = Math.Abs(a.Y - b.Y);
+        var a = view.Screen(new(bounds.Left, bounds.Top));
+        var b = view.Screen(new(bounds.Right, bounds.Bottom));
+        Canvas.SetLeft(SelectionShape, a.X);
+        Canvas.SetTop(SelectionShape, a.Y);
+        SelectionShape.Width = Math.Max(1, b.X - a.X);
+        SelectionShape.Height = Math.Max(1, b.Y - a.Y);
         SelectionShape.IsVisible = true;
+    }
+
+    void SetOutlineVisible(bool visible)
+    {
+        showSelection = visible;
+        UpdateOutline();
+        UpdateEstimate();
     }
 
     bool TryZooms(out int min, out int max)
@@ -327,6 +378,8 @@ public partial class MainWindow : Window
     {
         if (map is null) return;
         ClearButton.IsEnabled = selection.HasValue;
+        SelectButton.IsEnabled = selection.HasValue && operation is null;
+        SelectButton.Content = showSelection ? "隐藏选框" : "显示选框";
         if (selection is { } box)
         {
             var nw = new Pt(box.Left, box.Top).Degrees();
@@ -361,45 +414,56 @@ public partial class MainWindow : Window
     {
         if (map is null || operation is not null || !TryZooms(out int min, out int max) ||
             OutputPath.Text is not { } output || string.IsNullOrWhiteSpace(output)) return;
-        var bounds = selection;
-        bool resume = ResumeBox.IsChecked == true;
-        TileProgress final = default;
-        bool completed = false;
+
         using var current = BeginOperation("正在准备瓦片…");
-        try
-        {
-            await TileGenerator.GenerateAsync(map, output.Trim(), min, max, bounds, resume: resume,
-                onProgress: progress =>
-                {
-                    final = progress;
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        if (closing || operation != current || current.IsCancellationRequested) return;
-                        Progress.IsIndeterminate = false;
-                        Progress.Value = 100d * (progress.Written + progress.Skipped) / progress.Total;
-                        Status.Text = $"{progress.Written + progress.Skipped:N0}/{progress.Total:N0} 张 · 写入 {progress.Written:N0} · 跳过 {progress.Skipped:N0}";
-                    });
-                },
-                token: current.Token);
-            Progress.IsIndeterminate = false;
-            Progress.Value = 100;
-            Status.Text = $"生成完成：写入 {final.Written:N0} 张，跳过 {final.Skipped:N0} 张。";
-            completed = true;
-        }
-        catch (OperationCanceledException)
-        {
-            ResumeBox.IsChecked = true;
-            Status.Text = "已取消。可用相同范围、级别和目录续跑。";
-        }
-        catch (Exception ex) { Status.Text = $"生成失败：{ex.Message}"; }
+        try { await WriteTiles(map, output.Trim(), min, max, selection, ResumeBox.IsChecked == true, current); }
+        catch (OperationCanceledException) { HandleGenerationCancellation(); }
+        catch (Exception ex) { HandleGenerationFailure(ex); }
         finally { EndOperation(); }
-        if (completed && !closing) await ShowTiles(output.Trim());
+    }
+
+    async Task WriteTiles(Map data, string output, int min, int max, Box? bounds, bool resume,
+        CancellationTokenSource current)
+    {
+        Status.Text = "正在生成瓦片…";
+        TileProgress final = default;
+        await TileGenerator.GenerateAsync(data, output, min, max, bounds, resume: resume,
+            onProgress: progress =>
+            {
+                final = progress;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (closing || operation != current || current.IsCancellationRequested) return;
+                    Progress.IsIndeterminate = false;
+                    Progress.Value = 100d * (progress.Written + progress.Skipped) / progress.Total;
+                    Status.Text = $"正在生成瓦片 · {progress.Written + progress.Skipped:N0}/{progress.Total:N0} 张";
+                });
+            },
+            token: current.Token);
+        tileLocation = Path.GetFullPath(output);
+        Progress.IsIndeterminate = false;
+        Progress.Value = 100;
+        Status.Text = $"瓦片已就绪 · {final.Written + final.Skipped:N0} 张";
+        SetOutlineVisible(false);
+    }
+
+    void HandleGenerationCancellation()
+    {
+        SetOutlineVisible(true);
+        ResumeBox.IsChecked = true;
+        Status.Text = "已取消生成。可在「更多设置」中续跑。";
+    }
+
+    void HandleGenerationFailure(Exception ex)
+    {
+        SetOutlineVisible(true);
+        Status.Text = $"生成失败：{ex.Message}。可在「更多设置」中重试。";
     }
 
     CancellationTokenSource BeginOperation(string message)
     {
         operation = new CancellationTokenSource();
-        OpenButton.IsEnabled = DownloadButton.IsEnabled = BrowseButton.IsEnabled = SelectButton.IsEnabled = TilePanel.IsEnabled = false;
+        OpenButton.IsEnabled = DownloadButton.IsEnabled = BrowseButton.IsEnabled = LocationButton.IsEnabled = SelectButton.IsEnabled = TilePanel.IsEnabled = false;
         Status.Text = message;
         CancelButton.IsVisible = CancelButton.IsEnabled = true;
         Progress.Value = 0;
@@ -419,7 +483,8 @@ public partial class MainWindow : Window
         operation = null;
         if (closing) return;
         OpenButton.IsEnabled = DownloadButton.IsEnabled = BrowseButton.IsEnabled = true;
-        SelectButton.IsEnabled = FitButton.IsEnabled = TilePanel.IsEnabled = map is not null;
+        LocationButton.IsEnabled = tileLocation is { } path && Directory.Exists(path);
+        FitButton.IsEnabled = TilePanel.IsEnabled = map is not null;
         CancelButton.IsVisible = Progress.IsVisible = false;
         UpdateEstimate();
     }

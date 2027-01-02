@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -13,6 +12,8 @@ namespace CartoLite.Desktop;
 internal sealed class RegionDialog : Window
 {
     static readonly Region DefaultRegion = new(121.496, 31.231, 121.515, 31.243);
+    readonly Cursor crosshair = new(StandardCursorType.Cross);
+    readonly Cursor panCursor = new(StandardCursorType.Hand);
     readonly Canvas surface = new() { Background = Brushes.Gainsboro, ClipToBounds = true };
     readonly Border outline = new()
     {
@@ -21,7 +22,6 @@ internal sealed class RegionDialog : Window
         BorderThickness = new Thickness(2),
         IsHitTestVisible = false, IsVisible = false, ZIndex = 1
     };
-    readonly ToggleButton select = new() { Content = "框选范围" };
     readonly TextBox coordinates = new() { Watermark = "西经度, 南纬度, 东经度, 北纬度" };
     readonly TextBlock feedback = new() { TextWrapping = TextWrapping.Wrap };
     readonly TextBlock mapStatus = new() { VerticalAlignment = VerticalAlignment.Center };
@@ -48,7 +48,7 @@ internal sealed class RegionDialog : Window
         var toolbar = new StackPanel
         {
             Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(12, 8),
-            Children = { select, viewport, locate, mapStatus }
+            Children = { mapStatus }
         };
         var credit = new TextBlock
         {
@@ -63,8 +63,22 @@ internal sealed class RegionDialog : Window
             Spacing = 7, Margin = new Thickness(12, 8),
             Children =
             {
-                new TextBlock { Text = "拖动平移，滚轮缩放。点击「框选范围」后拖出下载区域。" },
-                coordinates, feedback,
+                new TextBlock { Text = "左键拖动框选，右键拖动平移，滚轮缩放。" },
+                feedback,
+                new Expander
+                {
+                    Header = "范围设置",
+                    Content = new StackPanel
+                    {
+                        Spacing = 6,
+                        Children =
+                        {
+                            coordinates,
+                            new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8,
+                                Children = { viewport, locate } }
+                        }
+                    }
+                },
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { submit, cancel } }
             }
         };
@@ -73,6 +87,7 @@ internal sealed class RegionDialog : Window
         DockPanel.SetDock(footer, Dock.Bottom);
         Content = new DockPanel { Children = { toolbar, footer, map } };
         surface.Children.Add(outline);
+        surface.Cursor = crosshair;
         coordinates.Text = initial?.ToString() ?? DefaultRegion.ToString();
         coordinates.TextChanged += (_, _) => Validate();
         submit.Click += (_, _) => { if (area is { Allowed: true } region) Close(region); };
@@ -97,6 +112,7 @@ internal sealed class RegionDialog : Window
         surface.PointerCaptureLost += (_, _) =>
         {
             pointer = null;
+            surface.Cursor = crosshair;
             selecting = false;
             DrawOutline();
             QueueTiles();
@@ -112,6 +128,9 @@ internal sealed class RegionDialog : Window
         Closed += (_, _) =>
         {
             refresh?.Cancel();
+            surface.Cursor = null;
+            crosshair.Dispose();
+            panCursor.Dispose();
             foreach (var key in images.Keys.ToArray()) Remove(key);
         };
         Validate();
@@ -149,12 +168,16 @@ internal sealed class RegionDialog : Window
 
     void StartDrag(object? sender, PointerPressedEventArgs e)
     {
-        if (pointer is not null || !e.GetCurrentPoint(surface).Properties.IsLeftButtonPressed) return;
+        if (pointer is not null || camera.Width < 1) return;
+        var kind = e.GetCurrentPoint(surface).Properties.PointerUpdateKind;
+        if (kind is not (PointerUpdateKind.LeftButtonPressed or PointerUpdateKind.RightButtonPressed)) return;
         refresh?.Cancel();
         pointer = e.Pointer;
-        selecting = select.IsChecked == true;
+        selecting = kind == PointerUpdateKind.LeftButtonPressed;
         start = last = e.GetPosition(surface);
         pointer.Capture(surface);
+        surface.Cursor = selecting ? crosshair : panCursor;
+        e.Handled = true;
     }
 
     void MoveDrag(object? sender, PointerEventArgs e)
@@ -163,28 +186,24 @@ internal sealed class RegionDialog : Window
         var point = e.GetPosition(surface);
         if (selecting)
         {
-            last = point;
-            DrawOutline();
+            var delta = point - start;
+            if (delta.X * delta.X + delta.Y * delta.Y < 9) return;
+            var region = RegionBetween(start, point);
+            if (region.Valid) coordinates.Text = region.ToString();
         }
         else
-        {
             UpdateCamera(camera.Pan(point.X - last.X, point.Y - last.Y), requestTiles: false);
-            last = point;
-        }
+        last = point;
+        e.Handled = true;
     }
 
     void EndDrag(object? sender, PointerReleasedEventArgs e)
     {
-        if (e.Pointer != pointer) return;
-        if (selecting)
-        {
-            var point = e.GetPosition(surface);
-            if (Math.Abs(point.X - start.X) >= 4 && Math.Abs(point.Y - start.Y) >= 4)
-                coordinates.Text = RegionBetween(start, point).ToString();
-            select.IsChecked = false;
-        }
-        selecting = false;
+        if (e.Pointer != pointer ||
+            e.InitialPressMouseButton != (selecting ? MouseButton.Left : MouseButton.Right)) return;
+        MoveDrag(sender, e);
         e.Pointer.Capture(null);
+        e.Handled = true;
     }
 
     Region RegionBetween(Point a, Point b)
@@ -199,20 +218,13 @@ internal sealed class RegionDialog : Window
 
     void DrawOutline()
     {
-        outline.IsVisible = camera.Width > 0 && (selecting || area.HasValue);
+        outline.IsVisible = camera.Width > 0 && area.HasValue;
         if (!outline.IsVisible) return;
-        Pt a, b;
-        if (selecting)
-        {
-            a = new(start.X, start.Y);
-            b = new(last.X, last.Y);
-        }
-        else
-        {
-            var bounds = area!.Value.Bounds;
-            a = camera.Screen(new(bounds.Left, bounds.Top));
-            b = camera.Screen(new(bounds.Right, bounds.Bottom));
-        }
+        var region = area!.Value;
+        var bounds = region.Bounds;
+        var a = camera.Screen(new(bounds.Left, bounds.Top));
+        var b = camera.Screen(new(bounds.Right, bounds.Bottom));
+        outline.BorderBrush = region.Allowed ? Brushes.Teal : Brushes.Firebrick;
         Canvas.SetLeft(outline, Math.Min(a.X, b.X));
         Canvas.SetTop(outline, Math.Min(a.Y, b.Y));
         outline.Width = Math.Abs(a.X - b.X);
