@@ -32,6 +32,9 @@ public class DownloadTests
         Assert.True(area.Allowed);
         Assert.Equal(Area.ToString(),Region.Between(Pt.Project(area.East,area.North),Pt.Project(area.West,area.South)).ToString());
         Assert.Contains("(30.5210000,114.3430000,30.5230000,114.3450000)",Uri.UnescapeDataString(OnlineMap.Query(area).Query));
+        var query = Uri.UnescapeDataString(OnlineMap.Query(area).Query);
+        Assert.Contains("way(r.areas);)->.ways;",query);
+        Assert.Contains("node(w.ways);.ways;.areas;",query);
         Assert.False(Region.TryParse("110,30,109,31",out _));
         Assert.False(Region.TryParse("NaN,20,109,31",out _));
         Assert.Throws<ArgumentException>(() => OnlineMap.Query(new(114,30,115,31)));

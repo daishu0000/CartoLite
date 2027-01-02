@@ -46,7 +46,10 @@ public static class OnlineMap
     {
         if (!area.Allowed) throw new ArgumentException("请缩小选区，单次最多下载 25 平方公里。");
         var bbox = FormattableString.Invariant($"({area.South:F7},{area.West:F7},{area.North:F7},{area.East:F7})");
-        var query = $"[out:xml][timeout:45];(node{bbox};way{bbox};rel[type=multipolygon]{bbox};);(._;>;);out body;";
+        // Expand members before fetching way nodes so neither is clipped to the selected bounds.
+        var query = $"[out:xml][timeout:45];rel[type=multipolygon]{bbox}->.areas;" +
+            $"(way{bbox};way(r.areas);)->.ways;" +
+            $"(node{bbox};node(w.ways);.ways;.areas;);out body;";
         return new Uri("https://overpass-api.de/api/interpreter?data="+Uri.EscapeDataString(query));
     }
 
