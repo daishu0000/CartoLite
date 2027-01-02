@@ -49,6 +49,32 @@ public class InfrastructureTests
     }
 
     [Theory]
+    [InlineData(13,0)]
+    [InlineData(16,3)]
+    [InlineData(17,6)]
+    public void MarinaDrawsTwoBlueBandsInsideTheBoundary(int zoom,int width)
+    {
+        var view = new View(Pt.Project(0,0),zoom,256,256);
+        var nw = view.World(64,64).Degrees();
+        var se = view.World(192,192).Degrees();
+        var map = Read(FormattableString.Invariant($"""
+            <node id="1" lon="{nw.X:R}" lat="{nw.Y:R}"/><node id="2" lon="{se.X:R}" lat="{nw.Y:R}"/>
+            <node id="3" lon="{se.X:R}" lat="{se.Y:R}"/><node id="4" lon="{nw.X:R}" lat="{se.Y:R}"/>
+            <way id="10"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/>
+              <tag k="leisure" v="marina"/></way>
+            """));
+        var renderer = new Renderer();
+        using var image = renderer.Render(map,view,layers:Layers.Water,attribution:false);
+        var background = SKColor.Parse("#f2efe9");
+        Assert.Equal(background,image.GetPixel(63,128));
+        Assert.Equal(background,image.GetPixel(64+width,128));
+        if (width == 0) return;
+        var inner = image.GetPixel(64,128);
+        var outer = image.GetPixel(64+width-1,128);
+        Assert.True(inner.Red < outer.Red && outer.Red < background.Red);
+    }
+
+    [Theory]
     [InlineData("waterway","dam","dam_area","#adadad",13)]
     [InlineData("man_made","breakwater","breakwater_area","#aaaaaa",12)]
     [InlineData("man_made","groyne","groyne_area","#aaaaaa",12)]

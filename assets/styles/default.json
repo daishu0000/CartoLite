@@ -23,6 +23,7 @@
     { "kind":"running|pitch", "fill":"#88e0be", "edge":"#64c8a1" },
     { "kind":"plaza", "fill":"#dddde8", "minZoom":15 },
     { "kind":"water", "fill":"#aad3df" },
+    { "kind":"marina_area", "fill":"#00000000", "minZoom":14 },
     { "kind":"stream", "fill":"#aad3df", "width":3 },
     { "kind":"pier_area", "fill":"#f2efe9", "minZoom":12 },
     { "kind":"breakwater_area|groyne_area", "fill":"#aaaaaa", "minZoom":12 },

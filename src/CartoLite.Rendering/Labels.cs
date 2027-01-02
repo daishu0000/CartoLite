@@ -14,7 +14,7 @@ public sealed partial class Renderer
 {
     static Layers Group(Feature f) => f.Kind switch
     {
-        "water" or "stream" or "ferry_line" or "pier_area" or "breakwater_area" or "groyne_area" or "dam_area" or
+        "water" or "stream" or "marina_area" or "ferry_line" or "pier_area" or "breakwater_area" or "groyne_area" or "dam_area" or
         "pier_line" or "breakwater_line" or "groyne_line" or "dam_line" or "weir_line" or "lock_gate_line" => Layers.Water,
         "building" => Layers.Buildings,
         "green" or "pitch" or "running" or "grass" or "garden" or "recreation" or "playground" or

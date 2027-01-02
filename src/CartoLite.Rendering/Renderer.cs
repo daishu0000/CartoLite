@@ -181,6 +181,17 @@ public sealed partial class Renderer
                         paint.Color = fill;
                         canvas.DrawPath(path,paint);
                         Pattern(canvas,v,f,path);
+                        if (v.Zoom >= 14 && f.Tags.GetValueOrDefault("leisure") == "marina")
+                        {
+                            // Clip centered strokes to the area to keep both bands inside every ring.
+                            canvas.Save();
+                            canvas.ClipPath(path,antialias:true);
+                            float band = v.Zoom >= 17 ? 2 : 1;
+                            var blue = SKColors.Blue.WithAlpha(26);
+                            Stroke(path,blue,2*band);
+                            Stroke(path,blue,6*band);
+                            canvas.Restore();
+                        }
                         if (edge is SKColor outline) Stroke(path,outline,.75);
                         if (f.Kind == "dam_area" && v.Zoom >= 14)
                             Stroke(path,SKColor.Parse(v.Zoom < 15 ? "#787878" : "#5e5e5e"),1);
