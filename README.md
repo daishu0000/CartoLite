@@ -29,6 +29,8 @@ dotnet test -c Release --no-restore -m:1 -p:UseSharedCompilation=false
 
 预览从 OpenStreetMap 请求瓦片，提交下载时向 Overpass 发送选区边界。单次下载上限为 25 平方公里、东西跨度 1°、南北跨度 0.25°，以及解压后的 64 MiB。离线打开和渲染本地文件无需连接这些服务。 [OSM 瓦片使用政策](https://operations.osmfoundation.org/policies/tiles/) · [Overpass API](https://overpass-api.de/)
 
+应用通过 `OnlineMap.DownloadAsync` 获取选区内的复合多边形关系，并取回其成员 way 及全部节点，包括落在选区外的引用。开发时做瓦片对比也应使用这个入口生成 `.osm`，以免按边界下载的数据缺少水面或用地的闭合轮廓。见 [瓦片对比约定](AGENTS.md)。
+
 ## Avalonia 桌面端
 
 使用 .NET 10 SDK 在仓库根目录启动：
