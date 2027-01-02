@@ -87,6 +87,7 @@ public sealed partial class Renderer
         var roads = new List<(int Layer, int Structure, SKPath Path, RoadStroke Style, Feature? Infrastructure)>();
         var platforms = new List<(Feature Feature, Brush Brush)>();
         var plazas = new List<(Feature Feature, Brush Brush)>();
+        var trees = new List<(Feature Feature, Brush Brush)>();
         void Stroke(SKPath path, SKColor color, double width)
         {
             paint.Style = SKPaintStyle.Stroke;
@@ -138,7 +139,7 @@ public sealed partial class Renderer
             {
                 if (f.Kind is "tree" or "tree_row")
                 {
-                    Tree(canvas,v,f,b.Fill);
+                    trees.Add((f,b));
                     continue;
                 }
                 if (f.Kind == "platform_area")
@@ -231,6 +232,7 @@ public sealed partial class Renderer
             }
             if (plazas.Count > 0) DrawPlazas();
             if (platforms.Count > 0) DrawPlatforms();
+            foreach (var (tree,brush) in trees) Tree(canvas,v,tree,brush.Fill);
         }
         finally { foreach (var road in roads) road.Path.Dispose(); }
     }
