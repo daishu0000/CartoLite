@@ -68,6 +68,20 @@ public class PoiTests
     }
 
     [Fact]
+    public void ElevatorWayIsNotARoadAndElevatorNodeKeepsItsIcon()
+    {
+        var map = Parse("""
+            <node id="1" lat="0" lon="0"><tag k="highway" v="elevator"/></node>
+            <node id="2" lat=".0001" lon=".0001"/>
+            <way id="3"><nd ref="1"/><nd ref="2"/><tag k="highway" v="elevator"/></way>
+            """);
+        Assert.DoesNotContain(map.Query(new(0,0),new(1,1)),f => f.Id == 3);
+        var renderer = new Renderer();
+        using var actual = renderer.Render(map,Camera(18),layers: Layers.Poi);
+        Assert.Equal("elevator",Assert.Single(renderer.Icons).Symbol);
+    }
+
+    [Fact]
     public void UsesWayMidpointForLinearFord()
     {
         var map = Parse("""
