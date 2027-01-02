@@ -62,7 +62,8 @@ public static partial class Osm
     {
         static Pt[] Points(LineString line) => line.Coordinates.Select(c => new Pt(c.X,c.Y)).ToArray();
         Pt? anchor = null;
-        if (HasPoi(tags) || tags.ContainsKey("name") || tags.ContainsKey("name:zh"))
+        if (HasPoi(tags) || tags.ContainsKey("name") || tags.ContainsKey("name:zh") ||
+            (kind == "building" && Feature.HasAddress(tags)))
         {
             var p = polygon.InteriorPoint;
             if (!p.IsEmpty && polygon.Contains(p)) anchor = new(p.X,p.Y);

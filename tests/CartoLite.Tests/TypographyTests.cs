@@ -17,6 +17,43 @@ public class TypographyTests
         """;
 
     [Theory]
+    [InlineData(16,null,0)]
+    [InlineData(17,"12a",10)]
+    [InlineData(18,"12a 2",10)]
+    [InlineData(20,"12a 2",11)]
+    public void AddressNodeUsesCartoZoomRules(int zoom, string? text, int size)
+    {
+        var map = Parse("""
+            <node id="1" lon="0" lat="0">
+              <tag k="addr:housenumber" v="12a"/><tag k="addr:unit" v="2"/>
+            </node>
+            """);
+        var renderer = new Renderer();
+        using var tile = renderer.Render(map,Camera with { Zoom=zoom },attribution:false);
+        if (text == null) Assert.Empty(renderer.Labels);
+        else
+        {
+            var label = Assert.Single(renderer.Labels);
+            Assert.Equal(text,label.Text);
+            Assert.Equal(size,label.Size);
+            Assert.Equal(SKColor.Parse("#666666"),label.Color);
+        }
+    }
+
+    [Fact]
+    public void UnnamedBuildingUsesAddressAtInteriorPoint()
+    {
+        var map = Parse(Building.Replace("""<tag k="name" v="西23栋"/>""",
+            """<tag k="addr:housenumber" v="12"/><tag k="addr:housename" v="Haus"/>"""));
+        var renderer = new Renderer();
+        using var tile = renderer.Render(map,Camera,attribution:false);
+        var label = Assert.Single(renderer.Labels);
+        Assert.Equal("12\nHaus",label.Text);
+        Assert.Equal(2,label.Lines);
+        Assert.True(label.Bounds.Contains((float)Camera.Width/2,(float)Camera.Height/2));
+    }
+
+    [Theory]
     [InlineData(17,4)]
     [InlineData(18,10)]
     public void FountainNameClearsItsMarkerAtCartoZoomAndOffset(int zoom, int offset)

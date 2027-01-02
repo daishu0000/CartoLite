@@ -32,7 +32,8 @@ public sealed partial class Renderer
     // Carto addressing.mss, amenity-points.mss and placenames.mss.
     record TypeStyle(int Rank, int Size, int WrapEm, string Ink, int Offset = 0, bool Bold = false,
         bool BusStop = false, float LineSpacing = 0, bool Oblique = false,
-        float Margin = 1.5f, float HaloRadius = 1, bool KeepShortNamesTogether = false);
+        float Margin = 1.5f, float HaloRadius = 1, bool KeepShortNamesTogether = false,
+        byte? Opacity = null);
 
     static TypeStyle? BridgeText(double zoom, double area)
     {
@@ -162,6 +163,7 @@ public sealed partial class Renderer
             .Where(a => a.Style != null).OrderBy(a => a.Style!.Rank).ThenByDescending(a => a.Feature.WorldArea);
         foreach (var (feature,style) in candidates)
             layout.Place(feature.Name!.Trim(),view.Screen(feature.Anchor!.Value),style!);
+        if (view.Zoom >= 17) DrawAddresses(layout,features,view,screenArea);
         DrawWaterwayNames(layout,features,view);
         if (view.Zoom >= 16) DrawArrows(layout,features,view);
         Labels = layout.Placed;

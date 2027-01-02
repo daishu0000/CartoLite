@@ -23,6 +23,9 @@ public record Feature(long Id, string Kind, int Layer, Pt[] Points, IReadOnlyDic
         tags.GetValueOrDefault("covered") == "yes";
     public string? Name => Tags.GetValueOrDefault("name") is string name && !string.IsNullOrWhiteSpace(name)
         ? name : Tags.GetValueOrDefault("name:zh");
+    internal static bool HasAddress(IReadOnlyDictionary<string,string> tags) =>
+        tags.ContainsKey("addr:housenumber") || tags.ContainsKey("addr:housename") ||
+        tags.ContainsKey("addr:unit") || tags.ContainsKey("addr:flats");
 }
 public record Member(string Type, long Id, string Role);
 public record Relation(long Id, Member[] Members, IReadOnlyDictionary<string,string> Tags);
@@ -220,7 +223,8 @@ public static partial class Osm
             {
                 Anchor = place.Position, CrossingTrack = crossingTracks.GetValueOrDefault(id)
             };
-            if (kind == "tree" || HasPoi(place.Tags) || !string.IsNullOrWhiteSpace(point.Name)) features.Add(point);
+            if (kind == "tree" || HasPoi(place.Tags) || Feature.HasAddress(place.Tags) ||
+                !string.IsNullOrWhiteSpace(point.Name)) features.Add(point);
         }
         if (features.Count == 0) throw new InvalidDataException($"没有可绘制的要素。缺失引用 {missing}，残缺面 {skipped}。");
         return new(features, bounds, places, relations, missing, skipped, examples, issues);

@@ -191,11 +191,17 @@ public sealed partial class Renderer
         public void Place(string text, Pt anchor, TypeStyle style)
         {
             if (anchor.X < -150 || anchor.Y < -150 || anchor.X > view.Width+150 || anchor.Y > view.Height+150) return;
-            var glyphs = Measure(text,style.Size,style.Bold,style.Oblique);
-            if (glyphs.Count == 0) return;
             int wrapWidth = style.Size*style.WrapEm;
-            var lines = style.KeepShortNamesTogether && glyphs.Sum(g => g.Width) <= 2*wrapWidth
-                ? [glyphs] : Wrap(glyphs,wrapWidth,style.Offset > 0);
+            var lines = new List<List<Glyph>>();
+            foreach (var line in text.Split('\n',StringSplitOptions.RemoveEmptyEntries))
+            {
+                var glyphs = Measure(line,style.Size,style.Bold,style.Oblique);
+                if (glyphs.Count == 0) return;
+                if (style.KeepShortNamesTogether && glyphs.Sum(g => g.Width) <= 2*wrapWidth)
+                    lines.Add(glyphs);
+                else
+                    lines.AddRange(Wrap(glyphs,wrapWidth,style.Offset > 0));
+            }
             if (lines.Count == 0) return;
             float step = style.Size*1.24f + style.LineSpacing - (style.BusStop ? 1.5f : 0);
             float y = (float)anchor.Y + (style.Offset == 0 ? -(lines.Count-1)*step/2 : style.Offset + style.Size/2f);
@@ -211,7 +217,8 @@ public sealed partial class Renderer
                 y += step;
             }
             TryDraw(text,positions,SKColor.Parse(style.Ink),new SKColor(255,255,255,153),lines.Count,padding: style.BusStop ? 0 : style.Margin,
-                opacity: style.BusStop ? (byte)205 : style.Size <= 11 && !style.Bold ? (byte)220 : (byte)255,haloRadius:style.HaloRadius);
+                opacity: style.Opacity ?? (style.BusStop ? (byte)205 : style.Size <= 11 && !style.Bold ? (byte)220 : (byte)255),
+                haloRadius:style.HaloRadius);
         }
 
         public bool TryDraw(string text, List<Positioned> run, SKColor ink, SKColor halo, int lines, float repeat = 0,
