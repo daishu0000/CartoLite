@@ -44,7 +44,6 @@ public sealed partial class Renderer
             _ => 0
         };
         if (shift == 0) return fill;
-        if (kind == "living_street") fill = new(237,237,237);
         fill.ToHsl(out var hue,out var saturation,out var lightness);
         return SKColor.FromHsl(hue,saturation,Math.Clamp(lightness+shift,0,100),fill.Alpha);
     }

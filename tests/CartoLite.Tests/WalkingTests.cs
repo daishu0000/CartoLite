@@ -6,6 +6,25 @@ using Xunit;
 
 public class WalkingTests
 {
+    [Theory]
+    [InlineData("corridor", "#f2efe9")]
+    [InlineData("living_street", "#ededed")]
+    [InlineData("residential", "#ffffff")]
+    public void OutdoorRoadFillFollowsTheHighwayType(string highway, string color)
+    {
+        var xml = $"""
+            <osm version="0.6">
+              <node id="1" lon="-.004" lat="0"/><node id="2" lon=".004" lat="0"/>
+              <node id="3" lon="0" lat=".001"/><node id="4" lon="0" lat=".002"/>
+              <way id="1"><nd ref="1"/><nd ref="2"/><tag k="highway" v="{highway}"/></way>
+              <way id="2"><nd ref="3"/><nd ref="4"/><tag k="highway" v="residential"/></way>
+            </osm>
+            """;
+        var map = Osm.Read(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
+        using var image = new Renderer().Render(map,new(Pt.Project(0,0),16,256,101),attribution:false);
+        Assert.Equal(SKColor.Parse(color),image.GetPixel(128,50));
+    }
+
     [Fact]
     public void PlazaFillCoversPedestrianCasingWithinItsBoundary()
     {
