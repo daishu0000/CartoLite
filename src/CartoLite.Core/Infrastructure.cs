@@ -29,6 +29,7 @@ public static partial class Osm
             return area == areaKind || consumed.Contains((id,areaKind)) ? null : waterfront + "_line";
         }
         if (water is "weir" or "lock_gate") return water + "_line";
+        if (Tag("route") == "ferry") return "ferry_line";
         if (IsPlatform(tags))
             return area == "platform_area" || consumed.Contains((id,"platform_area")) || Feature.HasTunnelTags(tags)
                 ? null : "platform_line";

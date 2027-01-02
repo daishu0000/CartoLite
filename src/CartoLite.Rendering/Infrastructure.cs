@@ -23,6 +23,10 @@ public sealed partial class Renderer
 
         switch (feature.Kind)
         {
+            case "ferry_line" when z >= 8:
+                Stroke("#aad3df",1);
+                Stroke("#6666ff",z < 11 ? .4f : .8f,z < 11 ? [4,4] : [6,6]);
+                break;
             case "pier_line" when z >= 12:
                 Stroke("#f2efe9",z switch { <13 => .5f, <15 => 1, <17 => 2, _ => 4 },cap: SKStrokeCap.Square);
                 break;

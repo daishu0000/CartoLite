@@ -19,6 +19,7 @@ public class InfrastructureTests
     [InlineData("railway","rail","railway_line",8)]
     [InlineData("railway","tram","railway_line",12)]
     [InlineData("aerialway","gondola","aerialway_line",12)]
+    [InlineData("route","ferry","ferry_line",8)]
     [InlineData("power","line","power_line",14)]
     [InlineData("power","minor_line","power_line",16)]
     [InlineData("barrier","fence","barrier_line",16)]
