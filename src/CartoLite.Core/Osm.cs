@@ -21,8 +21,8 @@ public record Feature(long Id, string Kind, int Layer, Pt[] Points, IReadOnlyDic
     internal static bool HasTunnelTags(IReadOnlyDictionary<string,string> tags) =>
         tags.GetValueOrDefault("tunnel") is "yes" or "building_passage" or "avalanche_protector" ||
         tags.GetValueOrDefault("covered") == "yes";
-    public string? Name => Tags.GetValueOrDefault("name:zh") is string zh && !string.IsNullOrWhiteSpace(zh)
-        ? zh : Tags.GetValueOrDefault("name");
+    public string? Name => Tags.GetValueOrDefault("name") is string name && !string.IsNullOrWhiteSpace(name)
+        ? name : Tags.GetValueOrDefault("name:zh");
 }
 public record Member(string Type, long Id, string Role);
 public record Relation(long Id, Member[] Members, IReadOnlyDictionary<string,string> Tags);
