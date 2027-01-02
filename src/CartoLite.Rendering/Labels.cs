@@ -30,7 +30,8 @@ public sealed partial class Renderer
     public int MissingGlyphs { get; private set; }
 
     // Carto addressing.mss, amenity-points.mss and placenames.mss.
-    record TypeStyle(int Rank, int Size, int WrapEm, string Ink, int Offset = 0, bool Bold = false, bool BusStop = false);
+    record TypeStyle(int Rank, int Size, int WrapEm, string Ink, int Offset = 0, bool Bold = false,
+        bool BusStop = false, float LineSpacing = 0);
     static TypeStyle? PointStyle(Feature f, double z, double area)
     {
         string? Tag(string key) => f.Tags.GetValueOrDefault(key);
@@ -42,6 +43,8 @@ public sealed partial class Renderer
             return z >= 15 && area is > 3000 and < 768000 && Tag("covered") != "yes"
                 ? new(2,11,3,"#000000") : null;
         if (f.Kind == "railway_land") return null;
+        if (Tag("amenity") == "fountain")
+            return z >= 17 ? new(3,10,3,"#576ddf",z >= 18 ? 10 : 4,LineSpacing: -1.5f) : null;
         if (PoiText(f) is PoiLabel rule)
         {
             if (z < rule.Zoom) return null;

@@ -17,6 +17,28 @@ public class TypographyTests
         """;
 
     [Theory]
+    [InlineData(17,4)]
+    [InlineData(18,10)]
+    public void FountainNameClearsItsMarkerAtCartoZoomAndOffset(int zoom, int offset)
+    {
+        var map = Parse("""
+            <node id="1" lon="-.0002" lat="-.0002"/><node id="2" lon=".0002" lat="-.0002"/>
+            <node id="3" lon=".0002" lat=".0002"/><node id="4" lon="-.0002" lat=".0002"/>
+            <way id="8"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/>
+              <tag k="natural" v="water"/><tag k="amenity" v="fountain"/><tag k="name" v="Brunnen"/>
+            </way>
+            """);
+        var renderer = new Renderer();
+        using var below = renderer.Render(map,Camera with { Zoom=16 },attribution:false);
+        Assert.Empty(renderer.Labels);
+        using var tile = renderer.Render(map,Camera with { Zoom=zoom },attribution:false);
+        var label = Assert.Single(renderer.Labels);
+        Assert.Equal("Brunnen",label.Text);
+        Assert.Equal(SKColor.Parse("#576ddf"),label.Color);
+        Assert.InRange(label.Bounds.Top,(float)Camera.Height/2+offset-2,(float)Camera.Height/2+offset);
+    }
+
+    [Theory]
     [InlineData(1)]
     [InlineData(1.5)]
     [InlineData(2)]

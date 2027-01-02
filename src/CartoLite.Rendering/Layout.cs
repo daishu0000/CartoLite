@@ -194,7 +194,7 @@ public sealed partial class Renderer
             if (glyphs.Count == 0) return;
             var lines = Wrap(glyphs,style.Size*style.WrapEm,style.Offset > 0);
             if (lines.Count == 0) return;
-            float step = style.Size*1.24f - (style.BusStop ? 1.5f : 0);
+            float step = style.Size*1.24f + style.LineSpacing - (style.BusStop ? 1.5f : 0);
             float y = (float)anchor.Y + (style.Offset == 0 ? -(lines.Count-1)*step/2 : style.Offset + style.Size/2f);
             var positions = new List<Positioned>();
             foreach (var line in lines)
