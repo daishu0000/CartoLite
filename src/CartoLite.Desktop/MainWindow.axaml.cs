@@ -154,13 +154,6 @@ public partial class MainWindow : Window
         finally { EndOperation(); }
     }
 
-    async void BrowseTiles(object? sender, RoutedEventArgs e)
-    {
-        if (operation is not null) return;
-        if (tileLocation is { } path && Directory.Exists(path)) await ShowTiles(path);
-        else await PickTilesToView();
-    }
-
     async void BrowseOtherTiles(object? sender, RoutedEventArgs e)
     {
         if (operation is null) await PickTilesToView();
@@ -463,7 +456,7 @@ public partial class MainWindow : Window
     CancellationTokenSource BeginOperation(string message)
     {
         operation = new CancellationTokenSource();
-        OpenButton.IsEnabled = DownloadButton.IsEnabled = BrowseButton.IsEnabled = LocationButton.IsEnabled = SelectButton.IsEnabled = TilePanel.IsEnabled = false;
+        OpenButton.IsEnabled = DownloadButton.IsEnabled = LocationButton.IsEnabled = SelectButton.IsEnabled = TilePanel.IsEnabled = false;
         Status.Text = message;
         CancelButton.IsVisible = CancelButton.IsEnabled = true;
         Progress.Value = 0;
@@ -482,7 +475,7 @@ public partial class MainWindow : Window
     {
         operation = null;
         if (closing) return;
-        OpenButton.IsEnabled = DownloadButton.IsEnabled = BrowseButton.IsEnabled = true;
+        OpenButton.IsEnabled = DownloadButton.IsEnabled = true;
         LocationButton.IsEnabled = tileLocation is { } path && Directory.Exists(path);
         FitButton.IsEnabled = TilePanel.IsEnabled = map is not null;
         CancelButton.IsVisible = Progress.IsVisible = false;

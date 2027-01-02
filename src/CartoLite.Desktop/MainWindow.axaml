@@ -8,7 +8,6 @@
         <TextBlock x:Name="ZoomLabel" DockPanel.Dock="Right" VerticalAlignment="Center" />
         <StackPanel Orientation="Horizontal" Spacing="8">
           <Button x:Name="DownloadButton" Content="下载" Click="DownloadRegion" Classes="accent" />
-          <Button x:Name="BrowseButton" Content="查看" Click="BrowseTiles" />
           <Button x:Name="LocationButton" Content="打开瓦片位置" Click="OpenTileLocation" IsEnabled="False" />
           <TextBlock x:Name="FileLabel" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </StackPanel>
@@ -30,7 +29,7 @@
         <StackPanel Margin="12" Spacing="8">
           <WrapPanel>
             <Button x:Name="OpenButton" Content="打开 .osm" Click="OpenFile" Margin="0,0,8,0" />
-            <Button Content="打开其他瓦片目录" Click="BrowseOtherTiles" Margin="0,0,8,0" />
+            <Button Content="打开瓦片目录" Click="BrowseOtherTiles" Margin="0,0,8,0" />
             <Button x:Name="FitButton" Content="适应地图" Click="FitMap" IsEnabled="False" Margin="0,0,8,0" />
             <Button x:Name="SelectButton" Content="显示选框" Click="ToggleOutline" IsEnabled="False" />
           </WrapPanel>
@@ -61,7 +60,7 @@
     </Expander>
     <Border Grid.Row="3" Padding="16,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
       <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-        <TextBlock x:Name="Status" Text="下载后可直接查看瓦片或打开输出文件夹。" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <TextBlock x:Name="Status" Text="生成完成后可打开瓦片位置。" TextWrapping="Wrap" VerticalAlignment="Center" />
         <Button x:Name="CancelButton" Grid.Column="1" Content="取消" Click="CancelWork" IsVisible="False" />
         <ProgressBar x:Name="Progress" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,6,0,0" IsVisible="False" />
       </Grid>
