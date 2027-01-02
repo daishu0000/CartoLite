@@ -6,6 +6,26 @@ using Xunit;
 
 public class WalkingTests
 {
+    [Fact]
+    public void PlazaFillCoversPedestrianCasingWithinItsBoundary()
+    {
+        const string xml = """
+            <osm version="0.6">
+              <node id="1" lon="-.00025" lat="-.00025"/><node id="2" lon=".00025" lat="-.00025"/>
+              <node id="3" lon=".00025" lat=".00025"/><node id="4" lon="-.00025" lat=".00025"/>
+              <node id="5" lon="-.001" lat="0"/><node id="6" lon=".001" lat="0"/>
+              <way id="1"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/>
+                <tag k="highway" v="pedestrian"/><tag k="area" v="yes"/></way>
+              <way id="2"><nd ref="5"/><nd ref="6"/><tag k="highway" v="pedestrian"/></way>
+            </osm>
+            """;
+        var map = Osm.Read(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
+        using var image = new Renderer().Render(map,new(Pt.Project(0,0),18,256,256),attribution:false);
+        var fill = SKColor.Parse("#dddde8");
+        Assert.All(Enumerable.Range(120,16),y => Assert.InRange(image.GetPixel(128,y).Red,fill.Red-1,fill.Red));
+        Assert.Contains(Enumerable.Range(120,16),y => image.GetPixel(32,y).Red < fill.Red-10);
+    }
+
     static bool[] Scan(string kind, string surface, int zoom = 17, string extraTags = "", int row = 50,
         string key = "highway", int greenThreshold = 200)
     {

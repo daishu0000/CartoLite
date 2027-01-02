@@ -1,12 +1,20 @@
+using System.Globalization;
+
 namespace CartoLite.Core;
 
 public static partial class Osm
 {
-    static bool IsPlatform(IReadOnlyDictionary<string,string> tags) =>
-        tags.GetValueOrDefault("highway") == "platform" ||
-        tags.GetValueOrDefault("railway") == "platform" &&
-        tags.GetValueOrDefault("location") != "underground" &&
-        tags.GetValueOrDefault("tunnel") is not ("yes" or "building_passage" or "avalanche_protector");
+    static bool IsPlatform(IReadOnlyDictionary<string,string> tags)
+    {
+        string? Tag(string key) => tags.GetValueOrDefault(key);
+        if (Tag("highway") != "platform" && Tag("railway") != "platform") return false;
+        if (Tag("location") == "underground" ||
+            Tag("tunnel") is "yes" or "building_passage" or "avalanche_protector") return false;
+        return Tag("subway") != "yes" || !(BelowGround("layer") || BelowGround("level"));
+
+        bool BelowGround(string key) =>
+            double.TryParse(Tag(key),NumberStyles.Float,CultureInfo.InvariantCulture,out var level) && level < 0;
+    }
 
     static string? InfrastructureLine(IReadOnlyDictionary<string,string> tags, string? area,
         HashSet<(long,string)> consumed, long id)

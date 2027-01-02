@@ -83,12 +83,14 @@ public class InfrastructureTests
             <way id="12"><nd ref="7"/><nd ref="8"/><tag k="railway" v="rail"/></way>
             <way id="13"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/>
               <tag k="railway" v="platform"/><tag k="area" v="yes"/><tag k="location" v="underground"/></way>
+            <way id="14"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/>
+              <tag k="railway" v="platform"/><tag k="area" v="yes"/><tag k="subway" v="yes"/><tag k="level" v="-5"/></way>
             """);
         var features = map.Query(new(0,0),new(1,1)).ToArray();
         var platform = Assert.Single(features,f => f.Id == 10);
         Assert.Equal("platform_area",platform.Kind);
         Assert.Equal(-1,platform.Layer);
-        Assert.DoesNotContain(features,f => f.Id == 13);
+        Assert.DoesNotContain(features,f => f.Id is 13 or 14);
         var renderer = new Renderer();
         var view = new View(Pt.Project(0,0),18,256,256);
         using var before = renderer.Render(map,view with { Zoom = 15 });

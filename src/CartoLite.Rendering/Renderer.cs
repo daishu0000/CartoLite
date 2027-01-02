@@ -86,6 +86,7 @@ public sealed partial class Renderer
             .ThenByDescending(a => a.Feature.WorldArea).ThenBy(a => a.Brush.Order).ThenBy(a => a.Feature.Id);
         var roads = new List<(int Layer, int Structure, SKPath Path, RoadStroke Style, Feature? Infrastructure)>();
         var platforms = new List<(Feature Feature, Brush Brush)>();
+        var plazas = new List<(Feature Feature, Brush Brush)>();
         void Stroke(SKPath path, SKColor color, double width)
         {
             paint.Style = SKPaintStyle.Stroke;
@@ -118,6 +119,19 @@ public sealed partial class Renderer
             }
             platforms.Clear();
         }
+        void DrawPlazas()
+        {
+            foreach (var (plaza,brush) in plazas)
+            {
+                using var path = new SKPath { FillType = SKPathFillType.EvenOdd };
+                AddRing(path,plaza.Points,true);
+                foreach (var hole in plaza.Holes) AddRing(path,hole,true);
+                paint.Style = SKPaintStyle.Fill;
+                paint.Color = brush.Fill;
+                canvas.DrawPath(path,paint);
+            }
+            plazas.Clear();
+        }
         try
         {
             foreach (var (f,b) in visible)
@@ -130,6 +144,11 @@ public sealed partial class Renderer
                 if (f.Kind == "platform_area")
                 {
                     platforms.Add((f,b));
+                    continue;
+                }
+                if (f.Kind == "plaza")
+                {
+                    plazas.Add((f,b));
                     continue;
                 }
                 var path = new SKPath();
@@ -166,6 +185,7 @@ public sealed partial class Renderer
             }
             foreach (var group in roads.GroupBy(a => (a.Structure,a.Layer)).OrderBy(g => g.Key))
             {
+                if (group.Key.Structure > 0 && plazas.Count > 0) DrawPlazas();
                 if (group.Key.Structure >= 0 && platforms.Count > 0) DrawPlatforms();
                 using var tunnelDashes = group.Any(road => road.Style.Casing is RoadCasing.PathTunnel or RoadCasing.RoadTunnel)
                     ? SKPathEffect.CreateDash([4,2],0) : null;
@@ -193,6 +213,8 @@ public sealed partial class Renderer
                 paint.StrokeCap = SKStrokeCap.Round;
                 paint.StrokeJoin = SKStrokeJoin.Round;
                 paint.PathEffect = null;
+                // Carto draws highway area fills between surface road casings and fills.
+                if (group.Key is (0,0) && plazas.Count > 0) DrawPlazas();
                 foreach (var (_,_,path,b,_) in group)
                 {
                     if (b.Width <= 0) continue;
@@ -206,6 +228,7 @@ public sealed partial class Renderer
                 foreach (var (_,_,path,_,line) in group)
                     if (line != null) DrawInfrastructure(canvas,v,line,path);
             }
+            if (plazas.Count > 0) DrawPlazas();
             if (platforms.Count > 0) DrawPlatforms();
         }
         finally { foreach (var road in roads) road.Path.Dispose(); }
