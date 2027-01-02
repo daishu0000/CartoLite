@@ -21,7 +21,7 @@
     { "kind":"allotments", "fill":"#c9e1bf", "minZoom":10 },
     { "kind":"parking", "fill":"#eeeeee", "minZoom":14 },
     { "kind":"running|pitch", "fill":"#88e0be", "edge":"#64c8a1" },
-    { "kind":"plaza", "fill":"#dddde8" },
+    { "kind":"plaza", "fill":"#dddde8", "minZoom":15 },
     { "kind":"water", "fill":"#aad3df" },
     { "kind":"stream", "fill":"#aad3df", "width":3 },
     { "kind":"pier_area", "fill":"#f2efe9", "minZoom":12 },

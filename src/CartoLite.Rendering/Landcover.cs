@@ -28,7 +28,7 @@ public sealed partial class Renderer
             var root = XDocument.Load(Path.Combine(dir,key+".svg")).Root!;
             var tile = new SKBitmap((int)root.Attribute("width")!, (int)root.Attribute("height")!);
             using var canvas = new SKCanvas(tile);
-            canvas.Clear(SKColors.Transparent);
+            canvas.Clear(key == "unpaved_pedestrian-fill" ? SKColor.Parse("#e8e8f3") : SKColors.Transparent);
             using var paint = new SKPaint { IsAntialias = true };
             foreach (var element in root.Elements())
             {
@@ -64,6 +64,7 @@ public sealed partial class Renderer
                 "mixed" => "leaftype_mixed", "leafless" => "leaftype_leafless", _ => "leaftype_unknown"
             },
             "garden" => "plant_nursery",
+            "plaza" when IsUnpaved(feature.Tags.GetValueOrDefault("surface")) => "unpaved_pedestrian-fill",
             "scrub" or "orchard" or "vineyard" or "plant_nursery" or "allotments" => feature.Kind,
             _ => null
         };
@@ -76,6 +77,11 @@ public sealed partial class Renderer
         using var paint = new SKPaint { Shader = shader, Color = SKColors.White.WithAlpha(opacity), IsAntialias = true };
         canvas.DrawPath(path,paint);
     }
+
+    static bool IsUnpaved(string? surface) => surface is
+        "unpaved" or "compacted" or "dirt" or "earth" or "fine_gravel" or "grass" or "grass_paver" or
+        "gravel" or "ground" or "mud" or "pebblestone" or "salt" or "sand" or "woodchips" or
+        "clay" or "ice" or "snow";
 
     static void Tree(SKCanvas canvas, View view, Feature feature, SKColor color)
     {

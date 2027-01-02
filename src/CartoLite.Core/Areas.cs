@@ -33,7 +33,8 @@ public static partial class Osm
         if (Tag("landuse") == "residential") return "housing";
         if (Tag("landuse") == "railway") return "railway_land";
         if (HasPoi(tags) && (Tag("area") == "yes" || Tag("type") == "multipolygon")) return "poi";
-        if (Tag("highway") == "pedestrian" && (Tag("area") == "yes" || Tag("type") == "multipolygon")) return "plaza";
+        if (Tag("highway") is "pedestrian" or "footway" &&
+            (Tag("area") == "yes" || Tag("type") == "multipolygon")) return "plaza";
         return null;
     }
 

@@ -133,6 +133,7 @@ public sealed partial class Renderer
                     paint.Style = SKPaintStyle.Fill;
                     paint.Color = brush.Fill;
                     canvas.DrawPath(path,paint);
+                    Pattern(canvas,v,plaza,path);
                 }
             }
             if (!casing) plazas.Clear();
