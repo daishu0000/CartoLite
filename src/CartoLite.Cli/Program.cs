@@ -34,7 +34,7 @@ if (args.Length == 0 || args is ["--help" or "-h"] || args is ["render" or "tile
 }
 
 if (args[0] == "tiles")
-    return await Tiles.Run(args,usage,WritePng);
+    return await Tiles.Run(args,usage);
 
 if (!TryParse(args,out var input,out var output,out var region,out int width,out int height))
 {
@@ -62,7 +62,7 @@ try
     var view = new View(center,Math.Log2(scale)-8,mapWidth,mapHeight);
     using var rendered = new Renderer().Render(map,view);
     if (rendered.Width == width && rendered.Height == height)
-        WritePng(rendered,destination);
+        PngFile.Write(rendered,destination);
     else
     {
         using var image = new SKBitmap(width,height,SKColorType.Bgra8888,SKAlphaType.Premul);
@@ -71,7 +71,7 @@ try
             canvas.Clear(SKColors.Transparent);
             canvas.DrawBitmap(rendered,(width-rendered.Width)/2,(height-rendered.Height)/2);
         }
-        WritePng(image,destination);
+        PngFile.Write(image,destination);
     }
     Console.WriteLine(destination);
     return 0;
@@ -101,16 +101,4 @@ static bool TryParse(string[] args, out string input, out string output, out Reg
         int.TryParse(options.GetValueOrDefault("--width"),NumberStyles.None,CultureInfo.InvariantCulture,out width) &&
         int.TryParse(options.GetValueOrDefault("--height"),NumberStyles.None,CultureInfo.InvariantCulture,out height) &&
         width > 0 && height > 0 && (long)width*height <= maxPixels;
-}
-
-static void WritePng(SKBitmap bitmap, string destination)
-{
-    var temporary = Path.Combine(Path.GetDirectoryName(destination)!,Path.GetRandomFileName());
-    var stream = new FileStream(temporary,FileMode.CreateNew,FileAccess.Write);
-    try
-    {
-        using (stream) Renderer.Export(bitmap,stream);
-        File.Move(temporary,destination);
-    }
-    finally { File.Delete(temporary); }
 }

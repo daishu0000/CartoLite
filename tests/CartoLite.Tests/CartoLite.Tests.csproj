@@ -1,10 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/CartoLite.Tiles/CartoLite.Tiles.csproj" />
     <ProjectReference Include="../../src/CartoLite.Core/CartoLite.Core.csproj" />
     <ProjectReference Include="../../src/CartoLite.Rendering/CartoLite.Rendering.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />

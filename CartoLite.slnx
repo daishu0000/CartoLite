@@ -4,6 +4,7 @@
     <Project Path="src/CartoLite.Cli/CartoLite.Cli.csproj" />
     <Project Path="src/CartoLite.Core/CartoLite.Core.csproj" />
     <Project Path="src/CartoLite.Rendering/CartoLite.Rendering.csproj" />
+    <Project Path="src/CartoLite.Tiles/CartoLite.Tiles.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CartoLite.Tests/CartoLite.Tests.csproj" />

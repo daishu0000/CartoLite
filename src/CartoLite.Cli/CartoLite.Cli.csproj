@@ -1,12 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <OutputType>Exe</OutputType>
     <AssemblyName>cartolite-cli</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../CartoLite.Tiles/CartoLite.Tiles.csproj" />
     <ProjectReference Include="../CartoLite.Core/CartoLite.Core.csproj" />
     <ProjectReference Include="../CartoLite.Rendering/CartoLite.Rendering.csproj" />
   </ItemGroup>
