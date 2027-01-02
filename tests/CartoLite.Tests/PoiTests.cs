@@ -90,6 +90,7 @@ public class PoiTests
 
     [Theory]
     [InlineData("<tag k='tourism' v='information'/><tag k='information' v='office'/>",17)]
+    [InlineData("<tag k='amenity' v='ferry_terminal'/>",15)]
     [InlineData("<tag k='tourism' v='information'/><tag k='information' v='map'/>",19)]
     [InlineData("<tag k='historic' v='monument'/>",16)]
     [InlineData("<tag k='historic' v='memorial'/><tag k='memorial' v='bust'/>",18)]

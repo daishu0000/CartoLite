@@ -140,6 +140,41 @@ public sealed partial class Renderer
         }
     }
 
+    static void DrawWaterwayNames(Layout layout, Feature[] features, View view)
+    {
+        if (view.Zoom < 13) return;
+        foreach (var feature in features.Where(f => f.Kind is "stream" or "ferry_line").OrderBy(f => f.Layer))
+        {
+            if (string.IsNullOrWhiteSpace(feature.Name)) continue;
+            bool ferry = feature.Kind == "ferry_line";
+            string? Tag(string key) => feature.Tags.GetValueOrDefault(key);
+            string? waterway = Tag("waterway");
+            bool major = waterway is "river" or "canal";
+            if (!ferry && (Tag("tunnel") is "yes" or "culvert" ||
+                (waterway == "canal" && Tag("tunnel") == "flooded") ||
+                Tag("lock") == "yes" || (!major && view.Zoom < 15))) continue;
+
+            string name = feature.Name.Trim();
+            int size = major && !ferry && view.Zoom >= 14 ? 12 : 10;
+            var glyphs = layout.Measure(name,size,oblique:!ferry && waterway is ("river" or "stream"));
+            if (glyphs.Count == 0) continue;
+            float width = glyphs.Sum(g => g.Width);
+            var path = new RoadPath(feature.Points.Select(view.Screen));
+            if (path.Length < width+6) continue;
+            var ink = SKColor.Parse(ferry ? "#6666ff" : "#4d80b3");
+            var halo = ferry ? SKColors.Transparent : new SKColor(255,255,255,153);
+            foreach (double center in path.Centers(view,ferry ? 1000 : 500,width))
+            {
+                foreach (int delta in new[]{0,20,-20,40,-40,80,-80})
+                {
+                    var run = path.Follow(center+delta,glyphs,width,ferry ? -8 : major ? 0 : 8);
+                    if (run != null && layout.TryDraw(name,run,ink,halo,0,repeat:ferry ? 0 : 200,alongRoad:false))
+                        break;
+                }
+            }
+        }
+    }
+
     void DrawArrows(Layout layout, Feature[] features, View view)
     {
         foreach (var f in OrderedRoads(features))

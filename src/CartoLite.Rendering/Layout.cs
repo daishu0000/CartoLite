@@ -121,24 +121,25 @@ public sealed partial class Renderer
             canvas.Restore();
             return true;
         }
-        readonly Dictionary<(SKTypeface,int),SKFont> fonts = new();
+        readonly Dictionary<(SKTypeface,int,bool),SKFont> fonts = new();
         readonly SKPaint paint = new() { IsAntialias = true, StrokeJoin = SKStrokeJoin.Round, StrokeWidth = 2 };
         public List<Label> Placed { get; } = [];
         public int Missing { get; private set; }
 
-        SKFont Font(SKTypeface face, int size)
+        SKFont Font(SKTypeface face, int size, bool oblique)
         {
-            if (!fonts.TryGetValue((face,size),out var font))
-                fonts[(face,size)] = font = new SKFont(face,size) {
+            if (!fonts.TryGetValue((face,size,oblique),out var font))
+                fonts[(face,size,oblique)] = font = new SKFont(face,size) {
+                    SkewX = oblique ? -.2f : 0,
                     Subpixel = true, LinearMetrics = true, Hinting = SKFontHinting.None, Edging = SKFontEdging.Antialias
                 };
             return font;
         }
 
-        public List<Glyph> Measure(string text, int size, bool bold = false)
+        public List<Glyph> Measure(string text, int size, bool bold = false, bool oblique = false)
         {
-            var latin = Font(bold ? Faces.LatinBold : Faces.Latin,size);
-            var cjk = Font(bold ? Faces.CjkBold : Faces.Cjk,size);
+            var latin = Font(bold ? Faces.LatinBold : Faces.Latin,size,oblique);
+            var cjk = Font(bold ? Faces.CjkBold : Faces.Cjk,size,false);
             var result = new List<Glyph>();
             var elements = StringInfo.GetTextElementEnumerator(text);
             while (elements.MoveNext())
@@ -190,9 +191,11 @@ public sealed partial class Renderer
         public void Place(string text, Pt anchor, TypeStyle style)
         {
             if (anchor.X < -150 || anchor.Y < -150 || anchor.X > view.Width+150 || anchor.Y > view.Height+150) return;
-            var glyphs = Measure(text,style.Size,style.Bold);
+            var glyphs = Measure(text,style.Size,style.Bold,style.Oblique);
             if (glyphs.Count == 0) return;
-            var lines = Wrap(glyphs,style.Size*style.WrapEm,style.Offset > 0);
+            int wrapWidth = style.Size*style.WrapEm;
+            var lines = style.KeepShortNamesTogether && glyphs.Sum(g => g.Width) <= 2*wrapWidth
+                ? [glyphs] : Wrap(glyphs,wrapWidth,style.Offset > 0);
             if (lines.Count == 0) return;
             float step = style.Size*1.24f + style.LineSpacing - (style.BusStop ? 1.5f : 0);
             float y = (float)anchor.Y + (style.Offset == 0 ? -(lines.Count-1)*step/2 : style.Offset + style.Size/2f);
@@ -207,11 +210,12 @@ public sealed partial class Renderer
                 }
                 y += step;
             }
-            TryDraw(text,positions,SKColor.Parse(style.Ink),new SKColor(255,255,255,153),lines.Count,padding: style.BusStop ? 0 : 1.5f,
-                opacity: style.BusStop ? (byte)205 : style.Size <= 11 && !style.Bold ? (byte)220 : (byte)255);
+            TryDraw(text,positions,SKColor.Parse(style.Ink),new SKColor(255,255,255,153),lines.Count,padding: style.BusStop ? 0 : style.Margin,
+                opacity: style.BusStop ? (byte)205 : style.Size <= 11 && !style.Bold ? (byte)220 : (byte)255,haloRadius:style.HaloRadius);
         }
 
-        public bool TryDraw(string text, List<Positioned> run, SKColor ink, SKColor halo, int lines, float repeat = 0, float padding = 1.5f, byte opacity = 255)
+        public bool TryDraw(string text, List<Positioned> run, SKColor ink, SKColor halo, int lines, float repeat = 0,
+            float padding = 1.5f, byte opacity = 255, float haloRadius = 1, bool alongRoad = true)
         {
             float size = run[0].Glyph.Font.Size;
             var bounds = new SKRect(float.MaxValue,float.MaxValue,float.MinValue,float.MinValue);
@@ -235,8 +239,10 @@ public sealed partial class Renderer
             // Small point labels rasterize darker than Carto. Keep road ink and halos at full strength.
             var fill = ink.WithAlpha((byte)((ink.Alpha*opacity+127)/255));
             // Paint every outline first so adjoining halos never obscure a glyph.
+            paint.StrokeWidth = 2*haloRadius;
             foreach (var pass in new[]{SKPaintStyle.Stroke,SKPaintStyle.Fill})
             {
+                if (pass == SKPaintStyle.Stroke && halo.Alpha == 0) continue;
                 paint.Style = pass;
                 paint.Color = pass == SKPaintStyle.Stroke ? halo : fill;
                 foreach (var p in run)
@@ -248,7 +254,8 @@ public sealed partial class Renderer
                     canvas.Restore();
                 }
             }
-            Placed.Add(new(text,bounds,size,ink,lines,lines == 0));
+            paint.StrokeWidth = 2;
+            Placed.Add(new(text,bounds,size,ink,lines,alongRoad && lines == 0));
             return true;
         }
 

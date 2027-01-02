@@ -31,14 +31,20 @@ public sealed partial class Renderer
 
     // Carto addressing.mss, amenity-points.mss and placenames.mss.
     record TypeStyle(int Rank, int Size, int WrapEm, string Ink, int Offset = 0, bool Bold = false,
-        bool BusStop = false, float LineSpacing = 0);
+        bool BusStop = false, float LineSpacing = 0, bool Oblique = false,
+        float Margin = 1.5f, float HaloRadius = 1, bool KeepShortNamesTogether = false);
+
+    static TypeStyle? BridgeText(double zoom, double area)
+    {
+        if (zoom < 12 || area is <= 125 or > 768000) return null;
+        int size = area switch { >16000 => 14, >4000 => 13, >1000 => 12, >250 => 11, _ => 10 };
+        float spacing = size switch { 10 => -1.2f, 11 => -1.35f, 12 => -1.65f, 13 => -1.8f, _ => -1.95f };
+        return new(2,size,3,"#000000",LineSpacing:spacing,Margin:.3f*size,HaloRadius:.1f*size,
+            KeepShortNamesTogether:true);
+    }
     static TypeStyle? PointStyle(Feature f, double z, double area)
     {
         string? Tag(string key) => f.Tags.GetValueOrDefault(key);
-        if (f.Kind == "bridge")
-            return z >= 12 && area is > 125 and < 768000
-                ? new(2,area switch { >16000 => 14, >4000 => 13, >1000 => 12, >250 => 11, _ => 10 },3,"#000000")
-                : null;
         if (f.Kind == "platform_area")
             return z >= 15 && area is > 3000 and < 768000 && Tag("covered") != "yes"
                 ? new(2,11,3,"#000000") : null;
@@ -46,6 +52,8 @@ public sealed partial class Renderer
         if (Tag("amenity") == "fountain")
             return z >= 17 ? new(3,10,3,"#576ddf",z >= 18 ? 10 : 4,LineSpacing: -1.5f) : null;
         if (Tag("amenity") == "toilets") return null;
+        if (Tag("amenity") == "ferry_terminal")
+            return z >= 15 ? new(3,10,3,"#5d3b9e",10,LineSpacing:-1.5f,Oblique:true,Margin:0) : null;
         if (Tag("tourism") == "information")
         {
             var information = Tag("information");
@@ -132,16 +140,29 @@ public sealed partial class Renderer
                 if (PointStyle(stop,view.Zoom,stop.WorldArea*screenArea) is TypeStyle style)
                     layout.Place(stop.Name!.Trim(),view.Screen(stop.Anchor!.Value),style);
             }
+            foreach (var bridge in named.Where(f => f.Kind == "bridge").OrderByDescending(f => f.WorldArea))
+            {
+                if (BridgeText(view.Zoom,bridge.WorldArea*screenArea) is TypeStyle style)
+                    layout.Place(bridge.Name!.Trim(),view.Screen(bridge.Anchor!.Value),style);
+            }
         }
         if (layers.HasFlag(Layers.Poi)) DrawIcons(layout,features,view);
         if (!showLabels) return;
+        foreach (var terminal in named.Where(f => f.Tags.GetValueOrDefault("amenity") == "ferry_terminal")
+            .OrderByDescending(f => f.WorldArea))
+        {
+            if (PointStyle(terminal,view.Zoom,terminal.WorldArea*screenArea) is TypeStyle style)
+                layout.Place(terminal.Name!.Trim(),view.Screen(terminal.Anchor!.Value),style);
+        }
         DrawRoadNames(layout,features,view);
         DrawRailwayNames(layout,features,view);
-        var candidates = named.Where(f => StationOrder(f) == 2)
+        var candidates = named.Where(f => f.Kind != "bridge" && StationOrder(f) == 2 &&
+                f.Tags.GetValueOrDefault("amenity") != "ferry_terminal")
             .Select(f => (Feature:f, Style:PointStyle(f,view.Zoom,f.WorldArea*screenArea)))
             .Where(a => a.Style != null).OrderBy(a => a.Style!.Rank).ThenByDescending(a => a.Feature.WorldArea);
         foreach (var (feature,style) in candidates)
             layout.Place(feature.Name!.Trim(),view.Screen(feature.Anchor!.Value),style!);
+        DrawWaterwayNames(layout,features,view);
         if (view.Zoom >= 16) DrawArrows(layout,features,view);
         Labels = layout.Placed;
         MissingGlyphs = layout.Missing;
