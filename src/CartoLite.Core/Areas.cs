@@ -36,6 +36,7 @@ public static partial class Osm
         if (HasPoi(tags) && (Tag("area") == "yes" || Tag("type") == "multipolygon")) return "poi";
         if (Tag("highway") is "pedestrian" or "footway" &&
             (Tag("area") == "yes" || Tag("type") == "multipolygon")) return "plaza";
+        if (Tag("place") == "square") return "poi";
         return null;
     }
 

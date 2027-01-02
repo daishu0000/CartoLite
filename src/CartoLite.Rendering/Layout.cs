@@ -191,7 +191,7 @@ public sealed partial class Renderer
         public void Place(string text, Pt anchor, TypeStyle style)
         {
             if (anchor.X < -150 || anchor.Y < -150 || anchor.X > view.Width+150 || anchor.Y > view.Height+150) return;
-            int wrapWidth = style.Size*style.WrapEm;
+            int wrapWidth = style.WrapWidth ?? style.Size*style.WrapEm;
             var lines = new List<List<Glyph>>();
             foreach (var line in text.Split('\n',StringSplitOptions.RemoveEmptyEntries))
             {
@@ -216,7 +216,8 @@ public sealed partial class Renderer
                 }
                 y += step;
             }
-            TryDraw(text,positions,SKColor.Parse(style.Ink),new SKColor(255,255,255,153),lines.Count,padding: style.BusStop ? 0 : style.Margin,
+            var halo = style.HaloRadius > 0 ? new SKColor(255,255,255,153) : SKColors.Transparent;
+            TryDraw(text,positions,SKColor.Parse(style.Ink),halo,lines.Count,padding: style.BusStop ? 0 : style.Margin,
                 opacity: style.Opacity ?? (style.BusStop ? (byte)205 : style.Size <= 11 && !style.Bold ? (byte)220 : (byte)255),
                 haloRadius:style.HaloRadius);
         }

@@ -33,7 +33,7 @@ public sealed partial class Renderer
     record TypeStyle(int Rank, int Size, int WrapEm, string Ink, int Offset = 0, bool Bold = false,
         bool BusStop = false, float LineSpacing = 0, bool Oblique = false,
         float Margin = 1.5f, float HaloRadius = 1, bool KeepShortNamesTogether = false,
-        byte? Opacity = null);
+        byte? Opacity = null, int? WrapWidth = null);
 
     static TypeStyle? BridgeText(double zoom, double area)
     {
@@ -46,6 +46,13 @@ public sealed partial class Renderer
     static TypeStyle? PointStyle(Feature f, double z, double area)
     {
         string? Tag(string key) => f.Tags.GetValueOrDefault(key);
+        if (Tag("place") == "square")
+            return z >= 17 ? new(2,11,4,"#000000",LineSpacing:-.8f,Margin:7,
+                HaloRadius:1.5f,Opacity:255,WrapWidth:45) : null;
+        // Carto roads-area-text-name uses full-strength black ink without a halo.
+        if (f.Kind == "plaza")
+            return z >= 15 && area is > 3000 and < 768000
+                ? new(2,11,3,"#000000",LineSpacing:-1.7f,HaloRadius:0,Opacity:255,WrapWidth:30) : null;
         if (f.Kind == "platform_area")
             return z >= 15 && area is > 3000 and < 768000 && Tag("covered") != "yes"
                 ? new(2,11,3,"#000000") : null;
@@ -155,10 +162,18 @@ public sealed partial class Renderer
             if (PointStyle(terminal,view.Zoom,terminal.WorldArea*screenArea) is TypeStyle style)
                 layout.Place(terminal.Name!.Trim(),view.Screen(terminal.Anchor!.Value),style);
         }
+        // Reserve the square's interior label before placing nearby road names.
+        foreach (var square in named.Where(f => f.Tags.GetValueOrDefault("place") == "square")
+            .OrderByDescending(f => f.WorldArea))
+        {
+            if (PointStyle(square,view.Zoom,square.WorldArea*screenArea) is TypeStyle style)
+                layout.Place(square.Name!.Trim(),view.Screen(square.Anchor!.Value),style);
+        }
         DrawRoadNames(layout,features,view);
         DrawRailwayNames(layout,features,view);
         var candidates = named.Where(f => f.Kind != "bridge" && StationOrder(f) == 2 &&
-                f.Tags.GetValueOrDefault("amenity") != "ferry_terminal")
+                f.Tags.GetValueOrDefault("amenity") != "ferry_terminal" &&
+                f.Tags.GetValueOrDefault("place") != "square")
             .Select(f => (Feature:f, Style:PointStyle(f,view.Zoom,f.WorldArea*screenArea)))
             .Where(a => a.Style != null).OrderBy(a => a.Style!.Rank).ThenByDescending(a => a.Feature.WorldArea);
         foreach (var (feature,style) in candidates)
