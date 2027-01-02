@@ -42,6 +42,7 @@ public class WalkingTests
         var map = Osm.Read(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
         using var image = new Renderer().Render(map,new(Pt.Project(0,0),18,256,256),attribution:false);
         var fill = SKColor.Parse("#dddde8");
+        Assert.True(image.GetPixel(81,100).Red < fill.Red);
         Assert.All(Enumerable.Range(120,16),y => Assert.InRange(image.GetPixel(128,y).Red,fill.Red-1,fill.Red));
         Assert.Contains(Enumerable.Range(120,16),y => image.GetPixel(32,y).Red < fill.Red-10);
         var tree = image.GetPixel(146,109);

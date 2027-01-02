@@ -28,7 +28,7 @@
     { "kind":"breakwater_area|groyne_area", "fill":"#aaaaaa", "minZoom":12 },
     { "kind":"dam_area", "fill":"#adadad", "minZoom":13 },
     { "kind":"bridge", "fill":"#b8b8b8", "minZoom":12 },
-    { "kind":"building", "fill":"#d9d0c9", "edge":"#b9aba1", "minZoom":14 },
+    { "kind":"building", "fill":"#d9d0c9", "edge":"#b9a99c", "minZoom":14 },
     { "kind":"platform_area", "fill":"#bbbbbb", "minZoom":16 },
     { "kind":"tree|tree_row", "fill":"#90c17b", "minZoom":16 },
     { "kind":"road", "fill":"#ffffff", "edge":"#bababa", "width":4 },

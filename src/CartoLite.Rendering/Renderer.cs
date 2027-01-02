@@ -120,18 +120,22 @@ public sealed partial class Renderer
             }
             platforms.Clear();
         }
-        void DrawPlazas()
+        void DrawPlazas(bool casing = false)
         {
             foreach (var (plaza,brush) in plazas)
             {
                 using var path = new SKPath { FillType = SKPathFillType.EvenOdd };
                 AddRing(path,plaza.Points,true);
                 foreach (var hole in plaza.Holes) AddRing(path,hole,true);
-                paint.Style = SKPaintStyle.Fill;
-                paint.Color = brush.Fill;
-                canvas.DrawPath(path,paint);
+                if (casing) Stroke(path,SKColors.Gray,1);
+                else
+                {
+                    paint.Style = SKPaintStyle.Fill;
+                    paint.Color = brush.Fill;
+                    canvas.DrawPath(path,paint);
+                }
             }
-            plazas.Clear();
+            if (!casing) plazas.Clear();
         }
         try
         {
@@ -184,6 +188,7 @@ public sealed partial class Renderer
                     }
                 }
             }
+            if (v.Zoom >= 15) DrawPlazas(casing:true);
             foreach (var group in roads.GroupBy(a => (a.Structure,a.Layer)).OrderBy(g => g.Key))
             {
                 if (group.Key.Structure > 0 && plazas.Count > 0) DrawPlazas();
