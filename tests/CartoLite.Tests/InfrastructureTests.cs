@@ -10,6 +10,32 @@ public class InfrastructureTests
         "<osm version='0.6'>" + contents + "</osm>")));
 
     [Theory]
+    [InlineData("river",14,4.5)]
+    [InlineData("river",15,6)]
+    [InlineData("river",16,8)]
+    [InlineData("canal",14,2.8)]
+    [InlineData("canal",15,3.5)]
+    [InlineData("canal",16,4.2)]
+    [InlineData("stream",14,2)]
+    [InlineData("stream",15,2.5)]
+    [InlineData("stream",16,3)]
+    [InlineData("ditch",14,1.5)]
+    [InlineData("ditch",16,2)]
+    [InlineData("drain",15,2)]
+    public void WaterwayWidthDependsOnTypeAndZoom(string kind, int zoom, double width)
+    {
+        var map = Read($"""
+            <node id="1" lon="-.02" lat="0"/><node id="2" lon=".02" lat="0"/>
+            <way id="10"><nd ref="1"/><nd ref="2"/><tag k="waterway" v="{kind}"/></way>
+            """);
+        const int dpi = 20;
+        using var image = new Renderer().Render(map,new(Pt.Project(0,0),zoom,64,24),dpi,Layers.Water,false);
+        var background = image.GetPixel(image.Width / 2,0);
+        int painted = Enumerable.Range(0,image.Height).Count(y => image.GetPixel(image.Width / 2,y) != background);
+        Assert.Equal((int)Math.Round(width * dpi),painted);
+    }
+
+    [Theory]
     [InlineData("man_made","pier","pier_line",12)]
     [InlineData("man_made","breakwater","breakwater_line",12)]
     [InlineData("man_made","groyne","groyne_line",12)]

@@ -19,7 +19,7 @@ public sealed partial class Renderer
         "building" => Layers.Buildings,
         "green" or "pitch" or "running" or "grass" or "garden" or "recreation" or "playground" or
         "forest" or "scrub" or "heath" or "orchard" or "vineyard" or "plant_nursery" or "farmland" or
-        "allotments" or "tree" or "tree_row" => Layers.Green,
+        "allotments" or "cemetery" or "wetland" or "tree" or "tree_row" => Layers.Green,
         "campus" or "housing" or "parking" or "commercial" or "retail" or "industrial" or "construction" or "railway_land" => Layers.Land,
         "point" or "poi" or "poi_line" => Layers.Labels,
         _ => Layers.Roads
@@ -96,7 +96,7 @@ public sealed partial class Renderer
             };
             return new(3,10,3,rule.Color,dy,BusStop: rule.Style == "bus_stop");
         }
-        if (f.Kind == "industrial") return null;
+        if (f.Kind is "industrial" or "cemetery" or "wetland") return null;
         if (f.Kind == "building")
             return z >= 14 && (z >= 17 || area > 3000) && area < 4000000
                 ? new(5,11,2,"#444444") : null;

@@ -160,7 +160,7 @@ public static partial class Osm
             bool closed = way.Nodes.Length >= 4 && way.Nodes[0] == way.Nodes[^1];
             if (!closed && area is ("bridge" or "pier_area" or "breakwater_area" or "groyne_area" or "dam_area" or "platform_area" or "marina_area"))
                 area = null;
-            if (area == null && HasPoi(t) && Tag("area") != "no" && closed)
+            if (area is (null or "cemetery" or "wetland") && HasPoi(t) && Tag("area") != "no" && closed)
                 area = "poi";
             bool tunnel = Feature.HasTunnelTags(t);
             var line = Tag("natural") == "tree_row" ? "tree_row" :

@@ -74,14 +74,25 @@ public sealed partial class Renderer
     {
         using var paint = new SKPaint { IsAntialias = true, StrokeCap = SKStrokeCap.Round, StrokeJoin = SKStrokeJoin.Round };
         var scale = Math.Clamp(Math.Pow(2, (v.Zoom - 17) * .75), .13, 8);
-        var buffer = brushes.Values.Max(b => b.Width) * scale + 4;
+        var buffer = Math.Max(brushes.Values.Max(b => b.Width) * scale,RiverWidth((int)v.Zoom)) + 4;
         var visible = map.Query(v.World(-buffer,-buffer), v.World(v.Width+buffer,v.Height+buffer))
-            .Where(f => f.Kind is not ("point" or "poi" or "poi_line") && layers.HasFlag(Group(f)))
-            .Select(f => (Feature:f, Brush:brushes.GetValueOrDefault(f.Kind,
-                Group(f) == Layers.Water ? brushes["stream"] : brushes["road"])))
+            .Select(f =>
+            {
+                var kind = f.Kind;
+                // These surfaces can share geometry with an existing POI.
+                if (kind == "poi")
+                {
+                    if (f.Tags.GetValueOrDefault("landuse") == "cemetery") kind = "cemetery";
+                    else if (f.Tags.GetValueOrDefault("natural") == "wetland") kind = "wetland";
+                }
+                return (Feature:f, Kind:kind, Group:kind == f.Kind ? Group(f) : Layers.Green);
+            })
+            .Where(a => a.Kind is not ("point" or "poi" or "poi_line") && layers.HasFlag(a.Group))
+            .Select(a => (a.Feature, a.Group, Brush:brushes.GetValueOrDefault(a.Kind,
+                a.Group == Layers.Water ? brushes["stream"] : brushes["road"])))
             .Where(a => a.Brush.MinZoom <= v.Zoom)
             // project.mml landcover draws larger areas first across categories.
-            .OrderBy(a => a.Feature.WorldArea > 0 && Group(a.Feature) is Layers.Land or Layers.Green ? -1 : a.Brush.Order)
+            .OrderBy(a => a.Feature.WorldArea > 0 && a.Group is Layers.Land or Layers.Green ? -1 : a.Brush.Order)
             .ThenBy(a => a.Feature.Kind is "building" or "platform_area" ? a.Feature.Layer : 0)
             .ThenByDescending(a => a.Feature.WorldArea).ThenBy(a => a.Brush.Order).ThenBy(a => a.Feature.Id);
         var roads = new List<(int Layer, int Structure, SKPath Path, RoadStroke Style, Feature? Infrastructure)>();
@@ -140,7 +151,7 @@ public sealed partial class Renderer
         }
         try
         {
-            foreach (var (f,b) in visible)
+            foreach (var (f,_,b) in visible)
             {
                 if (f.Kind is "tree" or "tree_row")
                 {
@@ -171,7 +182,7 @@ public sealed partial class Renderer
                 using (path)
                 {
                     if (infrastructure) DrawInfrastructure(canvas,v,f,path);
-                    else if (b.Width > 0) Stroke(path,b.Fill,b.Width*scale);
+                    else if (b.Width > 0) Stroke(path,b.Fill,WaterwayWidth(f,v.Zoom,b.Width*scale));
                     else
                     {
                         path.FillType = SKPathFillType.EvenOdd;

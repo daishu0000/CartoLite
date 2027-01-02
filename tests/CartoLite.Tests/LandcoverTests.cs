@@ -26,6 +26,8 @@ public class LandcoverTests
     [InlineData("landuse","vineyard","#aedfa3",true)]
     [InlineData("landuse","allotments","#c9e1bf",true)]
     [InlineData("landuse","orchard","#aedfa3",true)]
+    [InlineData("landuse","cemetery","#aacbaf",false)]
+    [InlineData("natural","wetland","#cdebb0",false)]
     public void LandColorAndPattern(string key,string value,string color,bool textured)
     {
         var map = Area(key,value);
@@ -36,6 +38,16 @@ public class LandcoverTests
         Assert.Equal(textured,pixels.Distinct().Count() > 1);
         using var hidden = renderer.Render(map,Camera,1,Layers.All & ~Layers.Green);
         Assert.Equal(SKColor.Parse("#f2efe9"),hidden.GetPixel(60,60));
+    }
+
+    [Fact]
+    public void CemeteryFillKeepsExistingNatureReserveLabel()
+    {
+        var map = Area("landuse","cemetery","<tag k='leisure' v='nature_reserve'/><tag k='name' v='Abney Park'/>");
+        var renderer = new Renderer();
+        using var frame = renderer.Render(map,Camera,attribution: false);
+        Assert.Contains(SKColor.Parse("#aacbaf"),frame.Pixels);
+        Assert.Contains(renderer.Labels,label => label.Text == "Abney Park");
     }
 
     [Fact]

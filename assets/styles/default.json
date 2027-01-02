@@ -11,6 +11,8 @@
     { "kind":"railway_land", "fill":"#ebdbe8", "minZoom":10 },
     { "kind":"farmland", "fill":"#eef0d5", "minZoom":5 },
     { "kind":"green", "fill":"#c8facc", "minZoom":10 },
+    { "kind":"cemetery", "fill":"#aacbaf", "minZoom":10 },
+    { "kind":"wetland", "fill":"#cdebb0", "minZoom":5 },
     { "kind":"recreation", "fill":"#dffce2", "minZoom":10 },
     { "kind":"playground", "fill":"#dffce2", "minZoom":13 },
     { "kind":"grass", "fill":"#cdebb0", "minZoom":5 },
