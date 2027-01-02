@@ -9,31 +9,45 @@ public readonly record struct TileProgress(long Total, long Written, long Skippe
 
 public static class TileGenerator
 {
+    public const int MaximumZoom = 18;
     const int Size = 256, Block = 4, Padding = 128;
     const string Credit = "© OpenStreetMap contributors\nhttps://www.openstreetmap.org/copyright\n";
 
     // Callbacks run on a worker thread. UI clients can dispatch updates to their UI thread.
-    public static Task GenerateAsync(string input, string output, int minZoom, int maxZoom,
+    public static async Task GenerateAsync(string input, string output, int minZoom, int maxZoom,
         Box? bounds = null, bool dryRun = false, bool resume = false,
         Action<IReadOnlyList<TileRange>>? onPlan = null, Action<TileProgress>? onProgress = null,
         CancellationToken token = default)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(minZoom);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(maxZoom, 22);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maxZoom, minZoom);
+        var map = await Osm.LoadAsync(input, null, token).ConfigureAwait(false);
+        await GenerateAsync(map, output, minZoom, maxZoom, bounds, dryRun, resume,
+            onPlan, onProgress, token).ConfigureAwait(false);
+    }
 
-        return Task.Run(async () =>
+    public static Task GenerateAsync(Map map, string output, int minZoom, int maxZoom,
+        Box? bounds = null, bool dryRun = false, bool resume = false,
+        Action<IReadOnlyList<TileRange>>? onPlan = null, Action<TileProgress>? onProgress = null,
+        CancellationToken token = default)
+    {
+        var ranges = Plan(bounds ?? map.Bounds, minZoom, maxZoom);
+        return Task.Run(() =>
         {
-            var map = await Osm.LoadAsync(input, null, token).ConfigureAwait(false);
-            var ranges = Enumerable.Range(minZoom, maxZoom - minZoom + 1)
-                .Select(zoom => TileRange.Cover(bounds ?? map.Bounds, zoom)).ToArray();
-            onPlan?.Invoke(Array.AsReadOnly(ranges));
+            onPlan?.Invoke(ranges);
             if (!dryRun)
                 Generate(map, ranges, output, resume, onProgress, token);
         }, token);
     }
 
-    static void Generate(Map map, TileRange[] ranges, string output, bool resume,
+    public static IReadOnlyList<TileRange> Plan(Box bounds, int minZoom, int maxZoom)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(minZoom);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(maxZoom, MaximumZoom);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxZoom, minZoom);
+        return Array.AsReadOnly(Enumerable.Range(minZoom, maxZoom - minZoom + 1)
+            .Select(zoom => TileRange.Cover(bounds, zoom)).ToArray());
+    }
+
+    static void Generate(Map map, IReadOnlyList<TileRange> ranges, string output, bool resume,
         Action<TileProgress>? onProgress, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();

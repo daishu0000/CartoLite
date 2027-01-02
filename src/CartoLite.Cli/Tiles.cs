@@ -24,7 +24,7 @@ internal static class Tiles
                 ++i >= args.Length || args[i].StartsWith("--") || !options.TryAdd(key,args[i])) return Invalid();
         }
         bool Zoom(string key,out int z) => int.TryParse(options.GetValueOrDefault(key),
-            NumberStyles.None,CultureInfo.InvariantCulture,out z) && z <= 22;
+            NumberStyles.None,CultureInfo.InvariantCulture,out z) && z <= TileGenerator.MaximumZoom;
         if (!Zoom("--min-zoom",out int min) || !Zoom("--max-zoom",out int max) || min > max ||
             !options.TryGetValue("--output",out var output) || string.IsNullOrWhiteSpace(output)) return Invalid();
         Box? bounds = null;

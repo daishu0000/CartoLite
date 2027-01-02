@@ -4,6 +4,14 @@ using Xunit;
 public class TileGeneratorTests
 {
     [Fact]
+    public void GenerationStopsAtZoom18()
+    {
+        var world = new CartoLite.Core.Box(0, 0, 1, 1);
+        Assert.Equal(18, Assert.Single(TileGenerator.Plan(world, 18, 18)).Zoom);
+        Assert.Throws<ArgumentOutOfRangeException>(() => TileGenerator.Plan(world, 18, 19));
+    }
+
+    [Fact]
     public async Task CancellationAfterPlanningLeavesOutputUntouched()
     {
         var directory = Directory.CreateTempSubdirectory();

@@ -10,7 +10,7 @@ const string usage = """
 
     cartolite-cli render <input.osm> --bbox <west,south,east,north> --width <px> --height <px> --output <file.png>
 
-    cartolite-cli tiles <input.osm> --min-zoom <0..22> --max-zoom <0..22> --output <directory> [--bbox <west,south,east,north>] [--resume] [--dry-run]
+    cartolite-cli tiles <input.osm> --min-zoom <0..18> --max-zoom <0..18> --output <directory> [--bbox <west,south,east,north>] [--resume] [--dry-run]
 
     tiles writes 256px XYZ PNGs. Default bounds come from the map.
     Use an empty directory or --resume to skip existing tiles. --dry-run only counts.

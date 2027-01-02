@@ -29,6 +29,32 @@ dotnet test -c Release --no-restore -m:1 -p:UseSharedCompilation=false
 
 预览从 OpenStreetMap 请求瓦片，提交下载时向 Overpass 发送选区边界。单次下载上限为 25 平方公里、东西跨度 1°、南北跨度 0.25°，以及解压后的 64 MiB。离线打开和渲染本地文件无需连接这些服务。 [OSM 瓦片使用政策](https://operations.osmfoundation.org/policies/tiles/) · [Overpass API](https://overpass-api.de/)
 
+## Avalonia 桌面端
+
+使用 .NET 10 SDK 在仓库根目录启动：
+
+```powershell
+dotnet run --project src/CartoLite.Desktop
+```
+
+如果系统的 `dotnet` 提示找不到 SDK，而仓库根目录已有本地 SDK，可在 Windows PowerShell 中运行：
+
+```powershell
+.\.sdk\dotnet.exe run --project src/CartoLite.Desktop
+```
+
+打开本地 `.osm` 文件后，拖动平移，滚轮缩放。点击「框选范围」后在地图上拖出选区；清除选区后使用地图范围。在右侧选择缩放级别和输出目录，再点击「生成 XYZ 瓦片」。取消后保留已写入的瓦片，使用相同选区、级别和目录勾选「续跑」即可继续。
+
+「在线下载」打开 OpenStreetMap 在线底图。拖动平移、滚轮缩放，点击「框选范围」后拖出区域，再点击「下载」通过 Overpass 下载选区的 OSM 数据。也可输入西、南、东、北坐标并定位到该范围。下载文件保存在用户的本地应用数据目录 `CartoLite/Downloads` 下。生成完成后会自动打开离线瓦片浏览窗口，也可用「查看瓦片」重新打开已有 XYZ 目录。栅格瓦片生成支持 0–18 级。
+
+在 Windows 上生成自包含的 x64 发布目录：
+
+```powershell
+.\package-desktop.ps1
+```
+
+启动 `artifacts/CartoLite-Desktop-win-x64/CartoLite.Desktop.exe`。分发时请保留发布目录中的资源与运行时文件。
+
 ## 命令行
 
 在发布包的 `win-x64` 目录运行。将下面的路径和边界参数替换成自己的输入。
@@ -43,7 +69,7 @@ $bounds = '<west>,<south>,<east>,<north>'
 ```
 
 - `render` 按 WGS84 边界渲染，宽高以像素为单位，最多 6400 万像素。选区与输出比例不同时以透明边距补齐。输出文件的父目录须已存在。
-- `tiles` 输出 256 × 256 像素的 Web Mercator XYZ 瓦片，路径为 `{z}/{x}/{y}.png`，缩放层级支持 0 至 22。默认使用地图范围，可通过 `--bbox` 指定选区。
+- `tiles` 输出 256 × 256 像素的 Web Mercator XYZ 瓦片，路径为 `{z}/{x}/{y}.png`，缩放层级支持 0 至 18。默认使用地图范围，可通过 `--bbox` 指定选区。
 - `--dry-run` 仅统计瓦片数量。正式生成时使用新目录或空目录，按 `Ctrl+C` 可取消。使用相同参数加 `--resume` 可跳过已有瓦片。
 - 展示导出的 XYZ 瓦片时，请在地图上清晰显示 `attribution.txt` 中的署名。 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
 

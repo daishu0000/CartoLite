@@ -54,6 +54,29 @@ public class DownloadTests
         finally { dir.Delete(true); }
     }
 
+    [Fact]
+    public async Task DownloadedRegionGeneratesLevel18Xyz()
+    {
+        using var client = new HttpClient(new Fake(Xml));
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var downloaded = await OnlineMap.DownloadAsync(client, Area, directory.FullName, null, default);
+            string output = Path.Combine(directory.FullName, "tiles");
+            var range = TileRange.Cover(Area.Bounds, 18);
+
+            await CartoLite.Tiles.TileGenerator.GenerateAsync(downloaded.Data, output, 18, 18, Area.Bounds);
+
+            Assert.Equal(range.Count, Directory.EnumerateFiles(output, "*.png", SearchOption.AllDirectories).LongCount());
+            using var tile = SkiaSharp.SKBitmap.Decode(Path.Combine(output, "18", range.Left.ToString(), $"{range.Top}.png"));
+            Assert.NotNull(tile);
+            Assert.Equal(256, tile.Width);
+            Assert.Equal(256, tile.Height);
+            Assert.Contains("OpenStreetMap contributors", File.ReadAllText(Path.Combine(output, "attribution.txt")));
+        }
+        finally { directory.Delete(true); }
+    }
+
     [Theory]
     [InlineData("<osm version='0.6'><remark>runtime error</remark></osm>",200)]
     [InlineData("<osm version='0.6'><node",200)]
